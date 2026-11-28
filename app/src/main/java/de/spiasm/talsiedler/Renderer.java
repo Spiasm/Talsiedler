@@ -434,8 +434,10 @@ public class Renderer {
     /** Kleine Karte: 2 Pixel pro Knoten in der Breite. Wird höchstens alle 2 s neu gemalt. */
     public Bitmap minimap(World w, float t) {
         int mw = World.W * 2 + 1, mh = World.H;
-        if (miniBmp == null) {
+        // neue Welt mit anderer Größe: Minikarte neu anlegen (sonst Absturz beim Wechsel auf größere Karten)
+        if (miniBmp == null || miniBmp.getWidth() != mw || miniBmp.getHeight() != mh) {
             miniBmp = Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888);
+            miniOf = null;
             miniPx = new int[mw * mh];
         }
         if (miniOf == w && t - miniT < 2f && t >= miniT) return miniBmp;

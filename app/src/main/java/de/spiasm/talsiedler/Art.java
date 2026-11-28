@@ -46,7 +46,7 @@ final class Art {
                 {-33, -35.5f, 36, 10}, {-23, -36, 21, 8.5f}, {-31, -35.5f, 35, 10}, {-31, -31, 36, 10}, {-30, -36.5f, 34, 10},
                 {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f},
                 {-31, -57.5f, 31, 10}, {-31, -36.5f, 32, 10}, {-33, -41.5f, 37, 10}, {-19, -47, 19, 9},
-                {-31, -37, 33, 10}, {-38, -50, 40, 11}};
+                {-31, -37, 33, 10}, {-38, -50, 40, 11}, {-36, -52, 40, 12}, {-36, -40, 38, 11}};
         for (int i = 0; i < World.NB; i++) BOX[i] = bx[i];
         BANNERS[World.B_HQ] = new float[]{-21f, -42.5f, 28.6f, -47f, 1.5f, -34.5f};
         BANNERS[World.B_GUARD] = new float[]{5.5f, -26.5f};
@@ -68,6 +68,8 @@ final class Art {
         SMOKE[World.B_STORE] = null;
         SMOKE[World.B_ARMORY] = new float[]{12f, -33f};
         BANNERS[World.B_FORT] = new float[]{-23.5f, -31.8f, 31.5f, -31.8f, 2f, -34.5f};
+        BANNERS[World.B_HARBOR] = new float[]{-20f, -47f};
+        SMOKE[World.B_SHIPYARD] = new float[]{16f, -27f};
     }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1109,6 +1111,8 @@ final class Art {
             case World.B_SCOUT: scout(); break;
             case World.B_ARMORY: armory(); break;
             case World.B_FORT: fort(); break;
+            case World.B_HARBOR: harbor(); break;
+            case World.B_SHIPYARD: shipyard(); break;
         }
     }
 
@@ -1885,6 +1889,83 @@ final class Art {
         barrel(-6, 6, 0.8f);
         crate(-17, 7, 0.75f);
         for (int i = 0; i < 2; i++) box(10 + i * 2.2f, 6.2f, 12 + i * 2.2f, 7, 0.8f, 0xFF7A8088);
+    }
+
+    /** Hafen: Speicher aus Stein mit Kran, Leuchtturm und Steg */
+    private void harbor() {
+        ground(2, 2, 36, 9, 0xFF8E7A5C);
+        // Steg aus Planken nach vorn rechts
+        quad(14, 2, 36, 2, 39, 9, 17, 9, 0xFF7A5634);
+        for (float xx = 15; xx < 38; xx += 2.2f) ln(xx, 2, xx + 3, 9, 0.2f, 0xFF4E3420);
+        for (float xx = 18; xx < 39; xx += 6.5f) {
+            rect(xx, 8.6f, xx + 1.1f, 12, 0xFF4A3020);
+        }
+        // Speicherhaus aus Stein
+        house(-2, 0, 30, 16, 12, 13, STONE, 0xFFB3A690, STONE, SLATE, 0xFF4E5A66);
+        rect(-7, -11, 3, 0, 0xFF2A1E16);
+        rect(-7.6f, -11.6f, 3.6f, -11, 0xFF5A3C26);
+        for (float xx = -7; xx < 3; xx += 1.6f) ln(xx, -11, xx, 0, 0.15f, 0xFF4A2A16);
+        crate(-4.5f, 0, 0.7f);
+        barrel(-1.5f, 0, 0.6f);
+        window(-13.5f, -8, 2.6f, 2.8f, 0, false);
+        window(8.5f, -8, 2.6f, 2.8f, 0, false);
+        window(-2, -19.5f, 2.6f, 2.6f, 0, false);
+        sideBegin(13, 0);
+        window(6, -8, 2.4f, 2.6f, 0, false);
+        sideEnd();
+        // kleiner Leuchtturm hinten links
+        tower(-21, -2, 7, 34, 5, 0xFFE8E2D6, true, 0xFFB23A2A);
+        rect(-24.5f, -24, -17.5f, -21.5f, 0xFFB23A2A);
+        rect(-24.5f, -14, -17.5f, -11.5f, 0xFFB23A2A);
+        circ(-21, -31.5f, 1.4f, 0xFFFFE070);
+        // Kran am Steg
+        ln(27, 3, 27, -22, 1.2f, 0xFF5A3C26);
+        ln(27, -22, 17, -24, 0.9f, 0xFF5A3C26);
+        ln(27, -14, 21, -22.5f, 0.5f, 0xFF5A3C26);
+        ln(18, -23.8f, 18, -12, 0.15f, 0xFFB09A70);
+        crate(18, -10.5f, 0.6f);
+        // Ladung auf dem Steg
+        crate(23, 5, 0.8f);
+        barrel(31, 6.5f, 0.75f);
+        sack(34.5f, 6, 0.7f, 0xFFD8C8A0);
+        // Poller und Taue
+        circ(20.5f, 7.5f, 0.8f, 0xFF3A3A3E);
+        circ(36.5f, 7.5f, 0.8f, 0xFF3A3A3E);
+        lantern(15, 2, 7);
+    }
+
+    /** Werft: Helling mit halbfertigem Schiff, Bretterstapel und Werkstatt */
+    private void shipyard() {
+        ground(1, 2, 34, 9, 0xFF94805E);
+        // Werkstatt hinten links
+        house(-18, 0, 18, 13, 9, 10, PLANK, 0xFF946A3C, PLANK, SHINGLE, 0xFF6E4A2E);
+        door(-18, 0, 4.5f, 8, false, 0xFF5A3C26);
+        window(-24, -7, 2.4f, 2.4f, 0, false);
+        // Helling (schräge Rampe zum Wasser)
+        quad(-4, -2, 30, -2, 36, 9, 2, 9, 0xFF8A6440);
+        for (float xx = -2; xx < 34; xx += 3) ln(xx, -2, xx + 6, 9, 0.25f, 0xFF5A3C26);
+        // Rumpf auf der Helling
+        pa.reset();
+        pa.moveTo(0, -6);
+        pa.lineTo(30, -8);
+        pa.quadTo(27, 3, 18, 4);
+        pa.lineTo(7, 4);
+        pa.quadTo(1, 2, 0, -6);
+        pa.close();
+        p.setColor(0xFF8D5A32);
+        c.drawPath(pa, p);
+        for (float yy = -4.5f; yy < 3.5f; yy += 1.6f) ln(2, yy, 28 - (yy + 4) * 0.8f, yy - 0.4f, 0.25f, 0xFF5E3A1E);
+        // Spanten oben offen
+        for (float xx = 4; xx < 28; xx += 3) ln(xx, -6.5f - xx * 0.05f, xx + 0.8f, -14 - xx * 0.04f, 0.7f, 0xFF6E4424);
+        ln(3, -14, 29, -15.5f, 0.6f, 0xFF6E4424);
+        // Stützen
+        for (float xx = 5; xx < 28; xx += 7) ln(xx, 4, xx - 1.5f, 8.5f, 0.8f, 0xFF4A3020);
+        // Bretterstapel und Bock
+        for (int k = 0; k < 4; k++) rect(-30, 6 - k * 1.3f, -19, 7 - k * 1.3f, jit(0xFFC09060, 0.08f));
+        ln(-14, 8, -12, 3, 0.7f, 0xFF5A3C26);
+        ln(-10, 8, -12, 3, 0.7f, 0xFF5A3C26);
+        rect(-15, 2.4f, -9, 3.4f, 0xFFC09060);
+        barrel(-6, 7, 0.7f);
     }
 
     private void store() {

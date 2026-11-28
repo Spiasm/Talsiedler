@@ -151,6 +151,33 @@ public class MainActivity extends Activity implements Hud.Host, BtLink.Listener 
     }
 
     @Override
+    public void newMission(int i) {
+        if (i < 0 || i >= Missions.LIST.length) return;
+        Missions.M m = Missions.LIST[i];
+        World w;
+        if (m.ai > 0) {
+            w = new World(m.seed, 2, 4, m.type, m.size);
+            w.ai = m.ai;
+        } else w = new World(m.seed, 1, 0, m.type, m.size);
+        w.mission = i + 1;
+        view.hud.me = 0;
+        view.ren.me = 0;
+        session.w = w;
+        view.setWorld(w);
+        save();
+    }
+
+    @Override
+    public boolean missionDone(int i) {
+        return (prefs.getInt("missions", 0) & (1 << i)) != 0;
+    }
+
+    @Override
+    public void setMissionDone(int i) {
+        prefs.edit().putInt("missions", prefs.getInt("missions", 0) | (1 << i)).apply();
+    }
+
+    @Override
     public void quit() {
         save();
         if (link != null) link.close();

@@ -380,6 +380,26 @@ public class Renderer {
             if (w.boats != null)
                 for (World.Boat bt : w.boats)
                     if (bt.user == 0 && bt.node / World.W == y && ex[bt.node]) boat(c, nx(bt.node), ny(w, bt.node), 1, t, bt.id, false, false, 0);
+            if (w.ships != null)
+                for (World.Ship sh : w.ships) {
+                    int sn = sh.next >= 0 && sh.prog > 0.5f ? sh.next : sh.node;
+                    if (sn / World.W != y || !ex[sn] && sh.player != me) continue;
+                    float sx = nx(sh.node), sy = ny(w, sh.node);
+                    if (sh.next >= 0) {
+                        sx += (nx(sh.next) - sx) * sh.prog;
+                        sy += (ny(w, sh.next) - sy) * sh.prog;
+                    } else {
+                        // mehrere Schiffe am selben Liegeplatz nebeneinander
+                        int k = 0;
+                        for (World.Ship o : w.ships) {
+                            if (o == sh) break;
+                            if (o.next < 0 && o.node == sh.node) k++;
+                        }
+                        sx += k * 16;
+                        sy += k * 6;
+                    }
+                    ship(c, sx, sy, sh.face, t, sh.id, sh.player, sh.load() > 0, sh.state == World.SH_EXPO || sh.state == World.SH_EXPO_WAIT);
+                }
             for (World.Settler s : rows[y]) settler(c, w, s, t);
         }
         if (showUtil) {
@@ -1096,6 +1116,79 @@ public class Renderer {
     }
 
     /** Ruderboot; mit Fischer (rudern oder Netz) oder leer am Ufer */
+    /** Seeschiff mit Segel in Spielerfarbe */
+    void ship(Canvas c, float x, float y, int face, float t, int id, int pl, boolean loaded, boolean expo) {
+        float bob = (float) Math.sin(t * 1.7f + id) * 0.8f;
+        y += bob + 3;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(0.8f);
+        p.setColor(0x80FFFFFF);
+        rf.set(x - 19, y - 2, x + 19, y + 4);
+        c.drawOval(rf, p);
+        p.setStyle(Paint.Style.FILL);
+        c.save();
+        c.translate(x, y);
+        if (face < 0) c.scale(-1, 1);
+        // Rumpf
+        path.reset();
+        path.moveTo(-16, -6);
+        path.lineTo(17, -7);
+        path.quadTo(14, 2.5f, 6, 3);
+        path.lineTo(-10, 3);
+        path.quadTo(-16, 1.5f, -16, -6);
+        path.close();
+        p.setColor(0xFF6E4424);
+        c.drawPath(path, p);
+        p.setColor(0xFF4A2C16);
+        c.drawRect(-15, -6.4f, 16, -5, p);
+        p.setColor(0xFF9A6A40);
+        c.drawRect(-14, -3.2f, 14, -2.4f, p);
+        p.setColor(0x40000000);
+        c.drawRect(-10, 1, 6, 3, p);
+        // Heckaufbau
+        p.setColor(0xFF7A4E2C);
+        c.drawRect(-15, -10, -8, -6, p);
+        p.setColor(0xFF2A3A4C);
+        c.drawRect(-13.5f, -9, -11.5f, -7.4f, p);
+        // Ladung
+        if (loaded || expo) {
+            p.setColor(0xFFB08850);
+            c.drawRect(-5, -9.5f, 0, -6, p);
+            c.drawRect(1, -9, 5, -6, p);
+            p.setColor(0xFF7A5634);
+            c.drawRect(-5, -8, 0, -7.5f, p);
+            if (expo) {
+                p.setColor(0xFFA5A19A);
+                c.drawRect(6, -8.5f, 10, -6, p);
+            }
+        }
+        // Mast und Segel
+        p.setColor(0xFF4A3020);
+        c.drawRect(2.2f, -36, 3.4f, -6, p);
+        c.drawRect(-6, -31, 12, -30, p);
+        float puff = 1.5f + (float) Math.sin(t * 1.3f + id) * 0.8f;
+        path.reset();
+        path.moveTo(-5.5f, -30);
+        path.lineTo(11.5f, -30);
+        path.quadTo(13 + puff, -20, 11, -11);
+        path.lineTo(-4.5f, -11);
+        path.quadTo(-3.5f + puff, -20, -5.5f, -30);
+        path.close();
+        p.setColor(0xFFF2EBDC);
+        c.drawPath(path, p);
+        int col = World.P_COLORS[Math.max(0, Math.min(World.P_COLORS.length - 1, pl))];
+        p.setColor(col);
+        c.drawRect(-4.6f, -22.5f, 11.8f, -19, p);
+        // Wimpel
+        path.reset();
+        path.moveTo(3.4f, -36);
+        path.lineTo(9 + puff, -34.5f);
+        path.lineTo(3.4f, -33);
+        path.close();
+        c.drawPath(path, p);
+        c.restore();
+    }
+
     void boat(Canvas c, float x, float y, int face, float t, int id, boolean withFisher, boolean net, float ph) {
         float bob = (float) Math.sin(t * 2.2f + id) * 0.6f;
         y += bob + 2;

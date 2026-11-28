@@ -33,6 +33,17 @@ public class Hud {
 
         void deleteSlot(int i);
 
+        /** Mission starten (ersetzt das laufende Spiel) */
+        default void newMission(int i) {
+        }
+
+        default boolean missionDone(int i) {
+            return false;
+        }
+
+        default void setMissionDone(int i) {
+        }
+
         /** 0 = allein, 1 = Gastgeber, 2 = Gast */
         int role();
 
@@ -61,7 +72,7 @@ public class Hud {
         panelNode = -1;
     }
 
-    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7;
+    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7, WIN_MISSIONS = 8;
     private int buildTab;
     /** eigener Spieler */
     public int me;
@@ -193,6 +204,10 @@ public class Hud {
             roadTap(n);
             return;
         }
+        if (expoShip >= 0) {
+            expoTap(n);
+            return;
+        }
         if (n == ren.selected) select(-1);
         else select(n);
     }
@@ -201,6 +216,45 @@ public class Hud {
         ren.selected = n;
         panelNode = n;
         confirmDemolish = false;
+    }
+
+    /** Schiff, für das gerade ein Expeditions-Ziel gewählt wird (-1 = keins) */
+    int expoShip = -1;
+
+    private void expoTap(int n) {
+        World.Ship sh = null;
+        if (w.ships != null) for (World.Ship x : w.ships) if (x.id == expoShip) sh = x;
+        if (sh == null || sh.state != World.SH_EXPO_WAIT) {
+            expoShip = -1;
+            return;
+        }
+        if (!w.exploredOf(me)[n]) {
+            err("Da ist noch Nebel – dort weiß niemand, wie es aussieht.");
+            return;
+        }
+        if (!w.expoSiteOk(n, me)) {
+            err("Hier geht kein Hafen. Such eine freie Wiese direkt an der Küste (bis 4 Schritte vom Meer).");
+            return;
+        }
+        int d = w.dockFor(n);
+        if (d < 0 || w.lakeOf(d) != w.lakeOf(sh.node)) {
+            err("Dort kommt das Schiff nicht hin – das ist ein anderes Gewässer.");
+            return;
+        }
+        host.exec(new int[]{World.C_EXPOGO, me, sh.id, n});
+        host.play(Synth.S_PLACE);
+        say("Die Expedition sticht in See! Dort entsteht ein neuer Hafen.");
+        expoShip = -1;
+    }
+
+    private void expoBanner(Canvas c, int vw) {
+        float bw = Math.min(vw - 40 * u, 820 * u);
+        RectF r = rect(vw / 2f - bw / 2, 72 * u, vw / 2f + bw / 2, 150 * u);
+        box(c, r, 0xE8124E5C, 14 * u);
+        panelRect = r;
+        text(c, "Expedition", r.left + 20 * u, r.top + 30 * u, 22 * u, 0xFFFFFFFF, true, Paint.Align.LEFT);
+        text(c, "Tippe auf eine freie Wiese an einer fremden Küste.", r.left + 20 * u, r.top + 58 * u, 17 * u, 0xFFD6F4FF, false, Paint.Align.LEFT);
+        button(c, r.right - 150 * u, r.top + 16 * u, 134 * u, 46 * u, "Später", 0xFF5D6B3A, true, () -> expoShip = -1);
     }
 
     private void startRoad(int flagId) {
@@ -358,9 +412,10 @@ public class Hud {
         topBar(c, vw);
         minimap(c, vh);
         if (ren.roadFrom >= 0) roadBanner(c, vw);
+        else if (expoShip >= 0) expoBanner(c, vw);
         else if (panelNode >= 0) panel(c, vw, vh);
         else hints(c, vh);
-        if (ren.roadFrom < 0) messages(c);
+        if (ren.roadFrom < 0 && expoShip < 0) messages(c);
         zoomButtons(c, vw, vh);
         if (toast != null && now < toastUntil) {
             p.setTextSize(20 * u);
@@ -370,7 +425,8 @@ public class Hud {
             text(c, toast, vw / 2f, vh - 61 * u, 20 * u, 0xFFFFF3C4, false, Paint.Align.CENTER);
         }
         if (w.mode == 2) raceBar(c, vw);
-        if (w.winner > 0 && w.winner != winnerSeen && win == WIN_NONE && !menu && !help) winner(c, vw, vh);
+        if (w.mission > 0 && w.missionWon && missionSeen != w.mission && win == WIN_NONE && !menu && !help) missionWonBox(c, vw, vh);
+        else if (w.winner > 0 && w.winner != winnerSeen && win == WIN_NONE && !menu && !help) winner(c, vw, vh);
         if (menu) menu(c, vw, vh);
         if (help) help(c, vw, vh);
         if (win == WIN_STORE) store(c, vw, vh);
@@ -380,6 +436,7 @@ public class Hud {
         if (win == WIN_SOUND) soundWin(c, vw, vh);
         if (win == WIN_MP) mpWin(c, vw, vh);
         if (win == WIN_TOOLS) toolsWin(c, vw, vh);
+        if (win == WIN_MISSIONS) missionsWin(c, vw, vh);
     }
 
     private boolean mine(World.Msg m) {
@@ -609,6 +666,9 @@ public class Hud {
                     for (int t2 = 0; t2 < World.NWARES; t2++) sum += b.stock[t2];
                     y = wrap(c, "Hier gelagert: " + sum + " Waren. Waren, die gerade niemand braucht, kommen ins nächste Lager.", x, y, in, 18 * u, dark);
                 }
+                if (b.type == World.B_SHIPYARD)
+                    y = wrap(c, "Schiff in Arbeit: " + b.shipProg + " von " + World.SHIP_BOARDS + " Brettern verbaut.  Schiffe: " + w.shipCount(me), x, y, in, 17 * u, dark);
+                if (b.type == World.B_HARBOR) y = harborInfo(c, b, x, y, in);
                 if (World.isMilitary(b.type)) {
                     int inside = w.inside(b), cap = World.B_CAP[b.type], want = World.wantSol(b);
                     y = wrap(c, "Soldaten: " + inside + " von " + want + (b.occupied ? " – hält das Land im Umkreis." : " – wartet auf Soldaten."), x, y, in, 18 * u, dark);
@@ -766,9 +826,9 @@ public class Hud {
                     : "Tipp: Erst einen Geologen schicken, damit du weißt, was im Berg steckt.", x, y + 18 * u, in, 16 * u, 0xFF5D4037);
             size = 4;
         } else {
-            String[] tabs = {"Holz & Stein", "Nahrung", "Metall", "Militär"};
-            float tw = (in - 18 * u) / 4;
-            for (int k = 0; k < 4; k++) {
+            String[] tabs = {"Holz", "Nahrung", "Metall", "Militär", "See"};
+            float tw = (in - 24 * u) / 5;
+            for (int k = 0; k < 5; k++) {
                 final int kk = k;
                 float tx = x + k * (tw + 6 * u);
                 RectF tr = rect(tx, y, tx + tw, y + 40 * u);
@@ -780,7 +840,11 @@ public class Hud {
             types = buildTab == 0 ? new int[]{World.B_WOOD, World.B_QUARRY, World.B_FOREST, World.B_SAW, World.B_STORE, World.B_SCOUT}
                     : buildTab == 1 ? new int[]{World.B_FISH, World.B_HUNT, World.B_WELL, World.B_FARM, World.B_MILL, World.B_BAKERY, World.B_PIGS, World.B_BUTCHER}
                     : buildTab == 2 ? new int[]{World.B_SMELTER, World.B_TOOLS, World.B_ARMORY}
-                    : new int[]{World.B_GUARD, World.B_TOWER, World.B_FORT};
+                    : buildTab == 3 ? new int[]{World.B_GUARD, World.B_TOWER, World.B_FORT}
+                    : new int[]{World.B_HARBOR, World.B_SHIPYARD};
+            if (buildTab == 4 && size > 0)
+                wrap(c, "Hafen und Werft nur direkt an der Küste eines Meeres. Die Werft baut aus 6 Brettern ein Schiff. Schiffe bringen Waren und Siedler zu deinen Häfen auf anderen Inseln.",
+                        x, y + 130 * u, in, 16 * u, 0xFF5D4037);
             if (buildTab == 2 && size > 0)
                 wrap(c, "Minen baust du direkt auf einem Berg: dort hintippen.", x, y + 240 * u, in, 16 * u, 0xFF5D4037);
         }
@@ -798,7 +862,8 @@ public class Hud {
         float yy = y + 6 * u;
         if (size > 0) {
             for (int type : types) {
-                boolean ok = size >= World.B_SIZE[type];
+                boolean coast = !World.needsCoast(type) || w.coastOk(n);
+                boolean ok = size >= World.B_SIZE[type] && coast;
                 float bx = x + col * (cw + 12 * u);
                 RectF br = rect(bx, yy, bx + cw, yy + ch);
                 box(c, br, ok ? 0xFFF7EEDA : 0xFFCFC3AA, 12 * u);
@@ -820,11 +885,11 @@ public class Hud {
                 text(c, World.B_NAMES[type], bx + cw / 2, yy + 76 * u, 15 * u, ok ? dark : 0xFF8A7D66, true, Paint.Align.CENTER);
                 int[] cost = World.B_COST[type];
                 String cs = cost[1] + " Bretter" + (cost[2] > 0 ? ", " + cost[2] + (cost[2] == 1 ? " Stein" : " Steine") : "");
-                text(c, ok ? cs : "zu wenig Platz", bx + cw / 2, yy + 94 * u, 12.5f * u, ok ? 0xFF6D5A44 : 0xFF8A7D66, false, Paint.Align.CENTER);
+                text(c, ok ? cs : size >= World.B_SIZE[type] ? "nur an der Küste" : "zu wenig Platz", bx + cw / 2, yy + 94 * u, 12.5f * u, ok ? 0xFF6D5A44 : 0xFF8A7D66, false, Paint.Align.CENTER);
                 if (ok) {
                     final int tt = type;
                     btns.add(new Btn(br, () -> {
-                        if (World.B_SIZE[tt] == 4 ? !w.mineOk(n, me) : w.buildSize(n, me) < World.B_SIZE[tt]) {
+                        if (World.B_SIZE[tt] == 4 ? !w.mineOk(n, me) : w.buildSize(n, me) < World.B_SIZE[tt] || World.needsCoast(tt) && !w.coastOk(n)) {
                             err("Hier geht das nicht.");
                             return;
                         }
@@ -886,12 +951,13 @@ public class Hud {
         boolean solo = host.role() == 0;
         button(c, bx2, y0, bw, bh, "Neues Spiel", 0xFF8D3A2A, solo, () -> confirmNew = true);
         y0 += bh + gap;
-        button(c, bx, y0, bw * 2 + gap, bh, "Beenden (speichern und schließen)", 0xFF5D4037, true, () -> {
+        button(c, bx, y0, bw, bh, "Missionen", 0xFF0E6E80, host.role() == 0, () -> { win = WIN_MISSIONS; menu = false; missionPick = -1; });
+        button(c, bx2, y0, bw, bh, "Beenden", 0xFF5D4037, true, () -> {
             menu = false;
             host.quit();
         });
         if (confirmNew) newGameDialog(c, vw, vh);
-        if (!confirmNew) text(c, "Das Spiel wird automatisch gespeichert.", vw / 2f, r.bottom - 26 * u, 15 * u, 0xFF6D5A44, false, Paint.Align.CENTER);
+        if (!confirmNew) text(c, "Das Spiel wird automatisch gespeichert – auch beim Beenden.", vw / 2f, r.bottom - 26 * u, 15 * u, 0xFF6D5A44, false, Paint.Align.CENTER);
     }
 
     /** Neues Spiel: Kartentyp, Größe, allein oder gegen den Computer */
@@ -908,7 +974,7 @@ public class Hud {
         y += 30 * u;
         text(c, "Karte:", x, y, 17 * u, 0xFF6D5A44, true, Paint.Align.LEFT);
         y += 10 * u;
-        int[][] rowsT = {{1, 2, 3, 4}, {5, 6, 0}};
+        int[][] rowsT = {{1, 2, 3, 4}, {5, 6, 7, 0}};
         for (int[] row : rowsT) {
             float bw = (in - gap * 3) / 4;
             for (int k = 0; k < row.length; k++) {
@@ -1000,6 +1066,55 @@ public class Hud {
     }
 
     /** kleine Helme in Rangfarbe mit Anzahl */
+    /** Hafen: Lager, Schiffe und Expedition */
+    private float harborInfo(Canvas c, World.Building b, float x, float y, float in) {
+        int dark = 0xFF3B2A1A;
+        int sum = 0;
+        for (int t = 0; t < World.NWARES; t++) sum += b.stock[t];
+        y = wrap(c, "Im Hafen: " + sum + " Waren (" + b.stock[World.WARE_BOARD] + " Bretter, " + b.stock[World.WARE_STONE] + " Steine)", x, y, in, 17 * u, dark);
+        World.Ship here = null, wait = null;
+        int docked = 0;
+        for (World.Ship sh : w.ships) {
+            if (sh.player != me) continue;
+            if (sh.state == World.SH_IDLE && sh.at == b.id) {
+                docked++;
+                if (sh.load() == 0) here = sh;
+            }
+            if (sh.state == World.SH_EXPO_WAIT && sh.at == b.id) wait = sh;
+        }
+        y = wrap(c, "Schiffe: " + w.shipCount(me) + " (hier im Hafen: " + docked + ")" + (w.homePort(b) ? " – Heimathafen" : " – Inselhafen"), x, y, in, 17 * u, dark);
+        if (w.shipCount(me) == 0) y = wrap(c, "Bau eine Werft an der Küste – sie macht aus 6 Brettern ein Schiff.", x, y, in, 15 * u, 0xFF5D4037);
+        final World.Building fb = b;
+        float bh = 46 * u;
+        y += 4 * u;
+        if (wait != null) {
+            final World.Ship ws = wait;
+            button(c, x, y, in, bh, "Ziel für die Expedition wählen", 0xFF0E6E80, true, () -> {
+                expoShip = ws.id;
+                select(-1);
+            });
+            y += bh + 8 * u;
+            button(c, x, y, in, bh, "Expedition abbrechen", 0xFF6D4C41, true, () -> host.exec(new int[]{World.C_EXPOSTOP, me, ws.id, 0}));
+            y += bh + 26 * u;
+        } else {
+            int[] cost = World.B_COST[World.B_HARBOR];
+            boolean mat = b.stock[World.WARE_BOARD] >= cost[World.WARE_BOARD] && b.stock[World.WARE_STONE] >= cost[World.WARE_STONE];
+            boolean can = here != null && mat;
+            final World.Ship hs = here;
+            button(c, x, y, in, bh, "Expedition starten", 0xFF0E6E80, can, () -> {
+                host.exec(new int[]{World.C_EXPO, me, fb.id, 0});
+                if (hs != null) expoShip = hs.id;
+                select(-1);
+                say("Das Schiff ist beladen. Tippe jetzt auf eine Küste, wo der neue Hafen hin soll.");
+            });
+            y += bh + 22 * u;
+            if (!can)
+                y = wrap(c, here == null ? "Für eine Expedition muss ein leeres Schiff hier im Hafen liegen."
+                        : "Für eine Expedition braucht der Hafen " + cost[World.WARE_BOARD] + " Bretter und " + cost[World.WARE_STONE] + " Steine.", x, y - 8 * u, in, 15 * u, 0xFF5D4037);
+        }
+        return y;
+    }
+
     private float rankRow(Canvas c, int[] rk, float x, float y, float in) {
         float cx = x;
         for (int k = 0; k < 5; k++) {
@@ -1035,7 +1150,9 @@ public class Hud {
             "12. Kampf (gegen den Computer oder im Bluetooth-Kampf): Gegnerisches Wachgebäude antippen → Anzahl wählen → „Angreifen!“. Die Soldaten kämpfen einzeln gegen die Verteidiger. Gewinnen sie, gehört das Gebäude dir – alles vom Gegner auf dem neuen Land brennt ab. Wer das Hauptquartier des anderen erobert, gewinnt.",
             "13. Lagerhaus: zweites Lager, kurze Wege. Späherhütte: der Späher erkundet den Nebel. Bei Baustellen: „Zuerst bauen“.",
             "14. Zu zweit: Menü → „2 Spieler“. Die Tablets einmal in den Android-Einstellungen per Bluetooth koppeln. Einer tippt „Spiel erstellen“, der andere wählt dieses Tablet aus der Liste.",
-            "15. Neues Spiel: Kartentyp (Allgäu, Alpen, Nordsee, Sahara, Dolomiten, Ätna, Zufall) und Größe wählen. Fischer: Ist das Ufer leer, baut das Sägewerk ein Boot – damit rudert er hinaus und bringt 2 Fische. Das Boot bleibt in seinem See.",
+            "15. Neues Spiel: Kartentyp (Allgäu, Alpen, Nordsee, Sahara, Dolomiten, Ätna, Karibik, Zufall) und Größe wählen. Fischer: Ist das Ufer leer, baut das Sägewerk ein Boot – damit rudert er hinaus und bringt 2 Fische. Das Boot bleibt in seinem See.",
+            "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition starten“ → eine freie Wiese an einer fremden Küste antippen. Dort entsteht ein neuer Hafen mit eigenem Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
+            "17. Missionen: Menü → „Missionen“. Jede Mission hat eine eigene Karte und Aufträge. Oben links siehst du, was noch fehlt. Geschaffte Missionen bekommen einen Haken.",
             "Bedienen: Mit einem Finger schieben, mit zwei Fingern zoomen. „Bauplätze“ zeigt, wo was hinpasst: gelb = klein, orange = groß. „Auslastung“ zeigt, wie fleißig jedes Haus ist. Oben auf die Waren tippen öffnet das Lager. Die kleine Karte unten links bringt dich mit einem Tipp überall hin.",
     };
 
@@ -1045,7 +1162,7 @@ public class Hud {
         RectF r = rect(vw / 2f - mw / 2, 40 * u, vw / 2f + mw / 2, 40 * u + mh);
         box(c, r, 0xFFE9DCC0, 18 * u);
         text(c, "So geht's", r.left + 30 * u, r.top + 50 * u, 30 * u, 0xFF3B2A1A, true, Paint.Align.LEFT);
-        int[] starts = {0, 7, 12, HELP.length};
+        int[] starts = {0, 7, 12, 15, HELP.length};
         int pages = starts.length - 1;
         helpPage = Math.max(0, Math.min(pages - 1, helpPage));
         text(c, "Seite " + (helpPage + 1) + " von " + pages, r.right - 30 * u, r.top + 50 * u, 17 * u, 0xFF8D6E4A, false, Paint.Align.RIGHT);
@@ -1132,9 +1249,97 @@ public class Hud {
 
     // ---------- Meldungen ----------
 
+    /** Kasten oben links: Aufträge der Mission. Liefert die Unterkante. */
+    private float missionBox(Canvas c) {
+        if (w.mission <= 0 || w.mission > Missions.LIST.length) return 72 * u;
+        Missions.M m = Missions.LIST[w.mission - 1];
+        float wd = 400 * u, lh = 22 * u;
+        float h = 40 * u + m.goals.length * lh + 8 * u;
+        if (missionSmall) h = 40 * u;
+        RectF r = rect(14 * u, 70 * u, 14 * u + wd, 70 * u + h);
+        box(c, r, 0xE0123A44, 10 * u);
+        text(c, (w.missionWon ? "✓ " : "") + "Mission: " + m.name, r.left + 14 * u, r.top + 27 * u, 17 * u, 0xFFFFE082, true, Paint.Align.LEFT);
+        text(c, missionSmall ? "▼" : "▲", r.right - 18 * u, r.top + 27 * u, 15 * u, 0xFFFFE082, true, Paint.Align.CENTER);
+        btns.add(new Btn(rect(r.left, r.top, r.right, r.top + 40 * u), () -> missionSmall = !missionSmall, null));
+        if (!missionSmall) {
+            float y = r.top + 40 * u + 14 * u;
+            for (int[] g : m.goals) {
+                int[] pr = Missions.progress(w, g);
+                boolean ok = pr[0] >= pr[1];
+                String st = g[0] == Missions.G_WIN || g[0] == Missions.G_ISLAND && pr[1] == 1 ? "" : "  (" + Math.min(pr[0], pr[1]) + "/" + pr[1] + ")";
+                text(c, (ok ? "✓ " : "○ ") + Missions.text(g) + st, r.left + 14 * u, y + 2 * u, 15 * u, ok ? 0xFFA5D6A7 : 0xFFFFFFFF, false, Paint.Align.LEFT);
+                y += lh;
+            }
+        }
+        return r.bottom + 8 * u;
+    }
+
+    private boolean missionSmall;
+    private int missionSeen, missionPick = -1;
+
+    private void missionWonBox(Canvas c, int vw, int vh) {
+        Missions.M m = Missions.LIST[w.mission - 1];
+        float bw = 640 * u, bh = 230 * u;
+        RectF r = rect(vw / 2f - bw / 2, vh / 2f - bh / 2, vw / 2f + bw / 2, vh / 2f + bh / 2);
+        box(c, rect(r.left + 6 * u, r.top + 8 * u, r.right + 6 * u, r.bottom + 8 * u), 0x66000000, 20 * u);
+        box(c, r, 0xF2E9DCC0, 20 * u);
+        text(c, "Mission geschafft!", vw / 2f, r.top + 70 * u, 44 * u, 0xFF2E7D32, true, Paint.Align.CENTER);
+        text(c, "„" + m.name + "“ – alle Aufträge erfüllt.", vw / 2f, r.top + 112 * u, 20 * u, 0xFF3B2A1A, false, Paint.Align.CENTER);
+        int next = w.mission;
+        text(c, next < Missions.LIST.length ? "Nächste Mission im Menü: „" + Missions.LIST[next].name + "“. Du kannst auch hier weiterspielen."
+                : "Das war die letzte Mission. Respekt!", vw / 2f, r.top + 146 * u, 16 * u, 0xFF6D5A44, false, Paint.Align.CENTER);
+        final int mi = w.mission;
+        btns.add(new Btn(rect(0, 0, vw, vh), () -> { }, null));
+        button(c, vw / 2f - 110 * u, r.bottom - 66 * u, 220 * u, 50 * u, "Super!", 0xFF2E7D32, true, () -> {
+            host.setMissionDone(mi - 1);
+            missionSeen = mi;
+        });
+    }
+
+    /** Missions-Auswahl */
+    private void missionsWin(Canvas c, int vw, int vh) {
+        RectF r = window(c, vw, vh, 900 * u, 660 * u, "Missionen");
+        int dark = 0xFF3B2A1A;
+        float x = r.left + 28 * u, y = r.top + 78 * u, in = r.width() - 56 * u;
+        if (missionPick >= 0) {
+            final int mi = missionPick;
+            Missions.M m = Missions.LIST[mi];
+            text(c, (mi + 1) + ". " + m.name, x, y + 10 * u, 26 * u, dark, true, Paint.Align.LEFT);
+            y = wrap(c, World.MAP_NAMES[m.type] + ", " + m.size + "×" + m.size + ", " + Missions.aiName(m.ai), x, y + 40 * u, in, 17 * u, 0xFF6D5A44);
+            y = wrap(c, m.story, x, y + 8 * u, in, 18 * u, dark) + 8 * u;
+            text(c, "Aufträge:", x, y + 6 * u, 18 * u, dark, true, Paint.Align.LEFT);
+            y += 30 * u;
+            for (int[] g : m.goals) {
+                text(c, "○ " + Missions.text(g), x + 10 * u, y, 17 * u, dark, false, Paint.Align.LEFT);
+                y += 26 * u;
+            }
+            y = wrap(c, "Achtung: Das laufende Spiel wird ersetzt. Wenn du es behalten willst, speichere es vorher unter „Spielstände“.", x, y + 14 * u, in, 15 * u, 0xFFB71C1C);
+            float by = r.bottom - 80 * u;
+            button(c, x, by, 200 * u, 56 * u, "Zurück", 0xFF8D6E4A, true, () -> missionPick = -1);
+            button(c, r.right - 28 * u - 260 * u, by, 260 * u, 56 * u, "Mission starten", 0xFF2E7D32, true, () -> {
+                win = WIN_NONE;
+                missionPick = -1;
+                host.newMission(mi);
+            });
+            return;
+        }
+        y = wrap(c, "Jede Mission hat eine feste Karte und Aufträge. Tippe eine an.", x, y, in, 16 * u, 0xFF6D5A44) + 4 * u;
+        float rh = 64 * u;
+        for (int i = 0; i < Missions.LIST.length; i++) {
+            final int mi = i;
+            Missions.M m = Missions.LIST[i];
+            boolean done = host.missionDone(i);
+            RectF rr = rect(x, y, x + in, y + rh - 8 * u);
+            box(c, rr, done ? 0xFFE3F0D8 : 0xFFF7EEDA, 12 * u);
+            text(c, (done ? "✓ " : "") + (i + 1) + ". " + m.name, x + 18 * u, y + 25 * u, 19 * u, done ? 0xFF2E7D32 : dark, true, Paint.Align.LEFT);
+            text(c, World.MAP_NAMES[m.type] + " · " + m.size + "×" + m.size + " · " + Missions.aiName(m.ai), x + 18 * u, y + 46 * u, 14 * u, 0xFF6D5A44, false, Paint.Align.LEFT);
+            btns.add(new Btn(rr, () -> missionPick = mi, m.name));
+            y += rh;
+        }
+    }
+
     private void messages(Canvas c) {
-        float y = 72 * u;
-        if (panelNode >= 0 && ren.roadFrom < 0) y = 72 * u;
+        float y = missionBox(c);
         for (int i = live.size() - 1; i >= 0; i--) {
             final World.Msg m = live.get(i);
             p.setTextSize(17 * u);

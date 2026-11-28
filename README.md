@@ -28,7 +28,7 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 ## Geplant
 - Stufe 2: Nahrung, Bergbau, Geologen, Werkzeuge
 - Stufe 3: Militär und Computergegner
-- Stufe 4: Schiffe, Missionen, Feinschliff
+- Stufe 4: Schiffe, Missionen, Feinschliff (umgesetzt, siehe unten)
 
 ## Version 3
 - 2 Spieler über Bluetooth: Miteinander (gemeinsame Siedlung) oder Wettbauen (eigene Hauptquartiere, Ziel Land oder Bretter)
@@ -56,3 +56,17 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Kartengrößen 72, 128, 192, 256 (Gelände wird in Kacheln gezeichnet)
 - Kartentypen: Allgäu, Alpen, Nordsee (Inseln mit Sandbänken), Sahara (Wüste mit Oasen und Palmen), Dolomiten, Ätna (Lava), Zufall
 - Fischerboote: Sägewerk baut ein Boot (statt 2 Brettern), es bleibt in seinem Gewässer; Fischer rudert hinaus, Netz bringt 2 Fische
+
+## Updates 9–12
+- Baustellen werden gerecht beliefert, Waren meiden Staus und suchen Umwege, Träger blockieren sich nicht mehr
+- Soldatenzahl und starke/schwache Soldaten je Wachgebäude einstellbar
+- Minen bauen im Umkreis von 4 Schritten ab
+- Werkzeug-Vorrat statt Vorrang: der Werkzeugmacher macht nur bis zur eingestellten Zahl
+
+## Stufe 4 – Seefahrt und Missionen
+- Hafen (Lager an der Küste, hält Land) und Werft (baut aus 6 Brettern ein Schiff), Baumenü-Reiter „See“
+- Schiffe bringen von selbst Bretter, Steine, Essen und was gebraucht wird zu Häfen auf anderen Inseln und holen den Überschuss zurück
+- Siedler, Träger und Soldaten fahren mit dem Schiff und gehen im Inselhafen an Land
+- Expedition: Hafen antippen → „Expedition starten“ → freie Wiese an einer fremden Küste antippen → dort entsteht ein neuer Hafen mit eigenem Land
+- Neuer Kartentyp „Karibik“: Inselwelt ohne Sandbänke
+- 7 Missionen mit festen Karten und Aufträgen (Menü → „Missionen“), Fortschritt oben links, geschaffte Missionen bekommen einen Haken

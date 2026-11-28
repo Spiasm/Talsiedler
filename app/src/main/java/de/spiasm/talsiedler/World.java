@@ -22,8 +22,8 @@ public class World implements Serializable {
     public static int W = 72, H = 72, N = W * H;
     public static final int[] MAP_SIZES = {72, 128, 192, 256};
     public static final String[] SIZE_NAMES = {"Klein", "Mittel", "Groß", "Riesig"};
-    public static final int MT_RANDOM = 0, MT_ALLGAEU = 1, MT_ALPS = 2, MT_NORTHSEA = 3, MT_SAHARA = 4, MT_DOLOMITES = 5, MT_ETNA = 6;
-    public static final String[] MAP_NAMES = {"Zufall", "Allgäu", "Alpen", "Nordsee", "Sahara", "Dolomiten", "Ätna"};
+    public static final int MT_RANDOM = 0, MT_ALLGAEU = 1, MT_ALPS = 2, MT_NORTHSEA = 3, MT_SAHARA = 4, MT_DOLOMITES = 5, MT_ETNA = 6, MT_CARIB = 7;
+    public static final String[] MAP_NAMES = {"Zufall", "Allgäu", "Alpen", "Nordsee", "Sahara", "Dolomiten", "Ätna", "Karibik"};
     public static final String[] MAP_INFO = {
             "Gemischt, wie bisher.",
             "Flachland: viel Wiese und Wald, kaum Berge – gut zum Lernen.",
@@ -31,7 +31,8 @@ public class World implements Serializable {
             "Inseln: viel Wasser und Fisch, die Inseln sind mit Sandbänken verbunden.",
             "Wüste: viel Sand (dort nur Wege und Fahnen), gebaut wird in den grünen Oasen.",
             "Felsig: viele Steine und Felsen, Holz ist knapp.",
-            "Vulkan: glühende Lava (nicht betretbar), dafür viel Kohle und Gold."};
+            "Vulkan: glühende Lava (nicht betretbar), dafür viel Kohle und Gold.",
+            "Inselwelt ohne Sandbänke: die anderen Inseln erreichst du nur mit dem Schiff (Hafen, Werft, Expedition)."};
 
     public static void setSize(int w, int h) {
         W = w;
@@ -78,31 +79,31 @@ public class World implements Serializable {
 
     public static final int B_HQ = 0, B_WOOD = 1, B_FOREST = 2, B_QUARRY = 3, B_SAW = 4, B_GUARD = 5, B_TOWER = 6,
             B_FISH = 7, B_HUNT = 8, B_WELL = 9, B_FARM = 10, B_MILL = 11, B_BAKERY = 12, B_PIGS = 13, B_BUTCHER = 14,
-            B_COAL = 15, B_IRON = 16, B_GOLD = 17, B_GRANITE = 18, B_SMELTER = 19, B_TOOLS = 20, B_STORE = 21, B_SCOUT = 22, B_ARMORY = 23, B_FORT = 24, NB = 25;
+            B_COAL = 15, B_IRON = 16, B_GOLD = 17, B_GRANITE = 18, B_SMELTER = 19, B_TOOLS = 20, B_STORE = 21, B_SCOUT = 22, B_ARMORY = 23, B_FORT = 24, B_HARBOR = 25, B_SHIPYARD = 26, NB = 27;
     public static final String[] B_NAMES = {"Hauptquartier", "Holzfäller", "Förster", "Steinbruch", "Sägewerk", "Wachstube", "Wachturm",
             "Fischer", "Jäger", "Brunnen", "Bauernhof", "Mühle", "Bäckerei", "Schweinezucht", "Metzgerei",
-            "Kohlemine", "Eisenmine", "Goldmine", "Granitmine", "Eisenschmelze", "Werkzeugmacher", "Lagerhaus", "Späherhütte", "Waffenschmied", "Festung"};
+            "Kohlemine", "Eisenmine", "Goldmine", "Granitmine", "Eisenschmelze", "Werkzeugmacher", "Lagerhaus", "Späherhütte", "Waffenschmied", "Festung", "Hafen", "Werft"};
     /** 1 klein, 2 mittel, 3 groß, 4 Mine (auf dem Berg) */
-    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2};
+    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2, 2, 2};
     public static final int[][] B_COST = {{0, 0, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 2}, {0, 2, 1}, {0, 4, 3},
             {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 3, 3}, {0, 2, 2}, {0, 2, 2}, {0, 3, 2}, {0, 2, 2},
-            {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 2, 3}, {0, 2, 2}, {0, 4, 3}, {0, 2, 1}, {0, 2, 3}, {0, 6, 7}};
-    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11};
+            {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 2, 3}, {0, 2, 2}, {0, 4, 3}, {0, 2, 1}, {0, 2, 3}, {0, 6, 7}, {0, 5, 5}, {0, 4, 2}};
+    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 6, 0};
     /** Platz für Soldaten */
-    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8};
-    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0};
+    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0};
+    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0, 0, 0};
     /** was ein Gebäude verarbeitet (Minen: eins der drei Nahrungsmittel) */
     public static final int[][] RECIPE_IN = {{}, {}, {}, {}, {WARE_LOG}, {}, {}, {}, {}, {}, {}, {WARE_GRAIN},
             {WARE_FLOUR, WARE_WATER}, {WARE_GRAIN, WARE_WATER}, {WARE_PIG}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
             {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
-            {WARE_IRONORE, WARE_COAL}, {WARE_IRON, WARE_BOARD}, {}, {}, {WARE_IRON, WARE_COAL}, {}};
+            {WARE_IRONORE, WARE_COAL}, {WARE_IRON, WARE_BOARD}, {}, {}, {WARE_IRON, WARE_COAL}, {}, {}, {WARE_BOARD}};
     /** was drinnen hergestellt wird (-1 = draußen gearbeitet, -2 = Werkzeug nach Wahl) */
     public static final int[] RECIPE_OUT = {-1, -1, -1, -1, WARE_BOARD, -1, -1, -1, -1, WARE_WATER, -1, WARE_FLOUR, WARE_BREAD,
-            WARE_PIG, WARE_MEAT, WARE_COAL, WARE_IRONORE, WARE_GOLD, WARE_STONE, WARE_IRON, -2, -1, -1, -3, -1};
-    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0};
+            WARE_PIG, WARE_MEAT, WARE_COAL, WARE_IRONORE, WARE_GOLD, WARE_STONE, WARE_IRON, -2, -1, -1, -3, -1, -1, -4};
+    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0, 0, 10};
     public static final String[] WORK_TEXT = {"", "", "", "", "Sägt Bretter", "", "", "", "", "Holt Wasser", "", "Mahlt Getreide",
             "Backt Brot", "Füttert die Schweine", "Schlachtet ein Schwein", "Baut Kohle ab", "Baut Eisenerz ab", "Baut Gold ab",
-            "Haut Granit", "Schmilzt Eisen", "Macht Werkzeug", "", "", "Schmiedet Waffen", ""};
+            "Haut Granit", "Schmilzt Eisen", "Macht Werkzeug", "", "", "Schmiedet Waffen", "", "", "Baut ein Schiff"};
 
     public static boolean isMilitary(int type) {
         return type == B_GUARD || type == B_TOWER || type == B_FORT;
@@ -110,7 +111,7 @@ public class World implements Serializable {
 
     /** Gebäude mit Arbeiter, dessen Auslastung zählt */
     public static boolean hasUtil(int type) {
-        return type != B_HQ && type != B_STORE && !isMilitary(type);
+        return type != B_HQ && type != B_STORE && type != B_HARBOR && !isMilitary(type);
     }
 
     public static final String[] TOOL_ART = {"eine", "eine", "eine", "einen", "eine", "eine", "eine", "einen", "ein", "ein"};
@@ -134,7 +135,7 @@ public class World implements Serializable {
             -1, T_CLEAVER, T_PICK, -1, -1, -1, T_HAMMER, T_HAMMER};
     /** Beruf je Gebäude */
     public static final int[] B_JOB = {-1, J_WOODCUTTER, J_FORESTER, J_MASON, J_SAWYER, J_SOLDIER, J_SOLDIER, J_FISHER, J_HUNTER,
-            J_WELL, J_FARMER, J_MILLER, J_BAKER, J_PIGGER, J_BUTCHER, J_MINER, J_MINER, J_MINER, J_MINER, J_SMELTER, J_SMITH, -1, J_SCOUT, J_ARMORER, J_SOLDIER};
+            J_WELL, J_FARMER, J_MILLER, J_BAKER, J_PIGGER, J_BUTCHER, J_MINER, J_MINER, J_MINER, J_MINER, J_SMELTER, J_SMITH, -1, J_SCOUT, J_ARMORER, J_SOLDIER, -1, J_SAWYER};
 
     // Siedler-Zustände
     static final int S_TO_SITE = 1, S_INSIDE = 2, S_OUT_GO = 3, S_WORK = 4, S_OUT_BACK = 5, S_DELIVER = 6,
@@ -193,6 +194,30 @@ public class World implements Serializable {
     }
 
     /** Fischerboot: bleibt für immer in seinem Gewässer */
+    /** Seeschiff: bringt Waren zwischen Häfen und fährt auf Expedition */
+    public static class Ship implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public int id, player, node, next = -1, state, at, dest, expoNode = -1, face = 1;
+        public float prog;
+        public int[] path;
+        public int pi;
+        public int[] cargo = new int[NWARES];
+        public int load() {
+            int n = 0;
+            for (int c : cargo) n += c;
+            return n;
+        }
+    }
+
+    public static final int SH_IDLE = 0, SH_SAIL = 1, SH_EXPO_WAIT = 2, SH_EXPO = 3, SH_YARD = 4;
+    public static final int SHIP_CAP = 15, SHIP_BOARDS = 6;
+    public ArrayList<Ship> ships;
+    float shipT;
+    /** Mission (0 = freies Spiel, sonst Nummer + 1) und ob sie geschafft ist */
+    public int mission;
+    public boolean missionWon;
+    float missionT;
+
     public static class Boat implements Serializable {
         private static final long serialVersionUID = 1L;
         public int id, node, dock, player, lake;
@@ -218,6 +243,11 @@ public class World implements Serializable {
         public boolean prio;
         /** Militär: gewünschte Soldatenzahl (0 = voll besetzen) und Wahl 0 = gemischt, 1 = starke, 2 = schwache */
         public int solWant, solPref;
+        /** Hafen/Werft: Liegeplatz im Wasser (+1, 0 = noch nicht gesucht); Werft: Fortschritt am Schiff */
+        public int dockP1, shipProg;
+        /** Hafen: per Expedition gegründet; was die Insel braucht / was der Heimathafen bestellt */
+        public boolean expo;
+        public int[] hNeed, hPull;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
         public int used;
@@ -608,7 +638,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -638,6 +668,19 @@ public class World implements Serializable {
                 return sendScout(c[2], pl);
             case C_ATTACK:
                 return attack(c[2], pl, c[3]);
+            case C_EXPO:
+                return startExpedition(pl, c[2]);
+            case C_EXPOGO:
+                return sendExpedition(pl, c[2], c[3]);
+            case C_EXPOSTOP: {
+                Ship sh = shipById(c[2]);
+                if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT) return false;
+                Building h = buildings.get(sh.at);
+                if (h != null) for (int t = 0; t < NWARES; t++) h.stock[t] += sh.cargo[t];
+                java.util.Arrays.fill(sh.cargo, 0);
+                sh.state = SH_IDLE;
+                return true;
+            }
             case C_MILSET: {
                 Building b = buildings.get(c[2]);
                 if (b == null || b.player != pl || !isMilitary(b.type)) return false;
@@ -677,6 +720,7 @@ public class World implements Serializable {
         for (int n = 0; n < N; n += 7) h = h * 31 + obj[n] * 3 + objVal[n];
         if (animals != null) for (Animal a : animals) h = h * 31 + a.id + a.node * 5 + (a.next + 1);
         if (boats != null) for (Boat bt : boats) h = h * 31 + bt.id + bt.node * 3 + bt.user;
+        if (ships != null) for (Ship sh : ships) h = h * 31 + sh.id + sh.node * 3 + sh.state * 7 + sh.load() * 11;
         return h;
     }
 
@@ -715,6 +759,7 @@ public class World implements Serializable {
             case MT_SAHARA: water = 0.22f; mount = 0.7f; forestThr = 0.56f; rockThr = 0.64f; break;
             case MT_DOLOMITES: water = 0.27f; mount = 0.6f; forestThr = 0.66f; forestDens = 0.55f; rockThr = 0.55f; rockP = 0.65f; break;
             case MT_ETNA: water = 0.25f; mount = 0.58f; forestThr = 0.6f; break;
+            case MT_CARIB: water = 0.55f; mount = 0.71f; forestThr = 0.58f; center = 0.62f; break;
         }
         float[] land = fbm(rng), forest = fbm(rng), rocks = fbm(rng), bumps = noiseGrid(4, rng);
         float[] extra = t == MT_SAHARA || t == MT_ETNA ? fbm(rng) : null;
@@ -817,6 +862,7 @@ public class World implements Serializable {
         signT = new float[N];
         animals = new ArrayList<>();
         boats = new ArrayList<>();
+        ships = new ArrayList<>();
         profs0 = new int[NJ];
         profs1 = new int[NJ];
         toolPrio0 = defaultPrio();
@@ -1098,7 +1144,7 @@ public class World implements Serializable {
     }
 
     public static boolean isStorage(Building b) {
-        return b.type == B_HQ || (b.type == B_STORE && b.done);
+        return b.type == B_HQ || ((b.type == B_STORE || b.type == B_HARBOR) && b.done);
     }
 
     /** Ware in allen Lagern eines Spielers zusammen */
@@ -1247,6 +1293,7 @@ public class World implements Serializable {
 
     public int placeBuilding(int type, int n, int pl) {
         if (type <= B_HQ || type >= NB) return -1;
+        if (needsCoast(type) && !coastOk(n)) return -1;
         if (B_SIZE[type] == 4) {
             if (!mineOk(n, pl)) return -1;
         } else if (buildSize(n, pl) < B_SIZE[type]) return -1;
@@ -1679,6 +1726,7 @@ public class World implements Serializable {
         }
         setSize(mapW, mapH);
         if (boats == null) boats = new ArrayList<>();
+        if (ships == null) ships = new ArrayList<>();
         if (msgs == null) msgs = new ArrayList<>();
         if (falls == null) falls = new ArrayList<>();
         if (stats == null) stats = new ArrayList<>();
@@ -1947,6 +1995,7 @@ public class World implements Serializable {
 
     int deficit(Building b, int t) {
         if (b.type == B_HQ || b.type == B_STORE && b.done) return 0;
+        if (b.type == B_HARBOR && b.done) return b.hPull == null ? 0 : Math.max(0, b.hPull[t] - b.stock[t] - b.incoming[t]);
         if (!b.done) return cost(b.type, t) - b.got[t] - b.incoming[t];
         if (b.stopped) return 0;
         if (isMilitary(b.type)) {
@@ -1989,8 +2038,11 @@ public class World implements Serializable {
     }
 
     int chooseDest(int type, Flag f) {
-        if (toHq(type)) return hqId(f.player);
         Route rt = dijkstra(f.id);
+        if (toHq(type)) {
+            Building hq = hqB(f.player);
+            if (hq != null && rt.dist.containsKey(hq.flag)) return hq.id;
+        }
         int best = -1, bd = Integer.MAX_VALUE;
         for (Building b : buildings.values()) {
             if (b.player != f.player || deficit(b, type) <= 0) continue;
@@ -2042,6 +2094,11 @@ public class World implements Serializable {
             d.stock[w.type]++;
             return;
         }
+        if (d.type == B_HARBOR && d.done) {
+            if (d.incoming[w.type] > 0) d.incoming[w.type]--;
+            d.stock[w.type]++;
+            return;
+        }
         if (d.incoming[w.type] > 0) d.incoming[w.type]--;
         if (!d.done) d.got[w.type]++;
         else d.stock[w.type]++;
@@ -2057,6 +2114,11 @@ public class World implements Serializable {
         s.node = hqB(pl).node;
         s.tempo = 0.85f + rng.nextFloat() * 0.3f;
         settlers.put(s.id, s);
+        if (path != null && path.length > 1 && dist(s.node, path[0]) > 3) {
+            // Start im Hafen einer Insel
+            s.node = path[0];
+            path = java.util.Arrays.copyOfRange(path, 1, path.length);
+        }
         setPath(s, path);
         return s;
     }
@@ -2085,8 +2147,22 @@ public class World implements Serializable {
 
     int[] pathFromHq(Building b) {
         int[] p = netPath(hqB(b.player).flag, b.flag);
-        if (p == null) return null;
+        if (p == null) {
+            // auf einer Insel: Siedler kommen mit dem Schiff und gehen im Hafen an Land
+            if (!hasShip(b.player)) return null;
+            for (Building h : buildings.values()) {
+                if (h.player != b.player || h.type != B_HARBOR || !h.done || h == b) continue;
+                int[] q = netPath(h.flag, b.flag);
+                if (q != null) return concat(concat(new int[]{h.node}, q), b.node);
+            }
+            return null;
+        }
         return concat(p, b.node);
+    }
+
+    boolean hasShip(int pl) {
+        if (ships != null) for (Ship sh : ships) if (sh.player == pl) return true;
+        return false;
     }
 
     int jobFor(int type) {
@@ -2190,6 +2266,402 @@ public class World implements Serializable {
             }
         }
         return lakeId[n];
+    }
+
+    // ---------------- Seefahrt ----------------
+
+    public static boolean needsCoast(int type) {
+        return type == B_HARBOR || type == B_SHIPYARD;
+    }
+
+    private transient int[] lakeSz;
+
+    /** Anzahl Wasserpunkte des Gewässers */
+    int lakeSize(int lake) {
+        if (lake < 0) return 0;
+        if (lakeSz == null || lakeId == null || lakeId.length != N) {
+            lakeOf(0);
+            int mx = -1;
+            for (int v : lakeId) mx = Math.max(mx, v);
+            lakeSz = new int[mx + 1];
+            for (int v : lakeId) if (v >= 0) lakeSz[v]++;
+        }
+        return lake < lakeSz.length ? lakeSz[lake] : 0;
+    }
+
+    /** Wasserpunkt für einen Hafen an Knoten n: nahe, an einem großen Gewässer (Meer). -1 = keiner */
+    int dockFor(int n) {
+        int best = -1, bd = 99;
+        for (int m : around(n, 4)) {
+            if (terrain[m] != T_WATER || lakeSize(lakeOf(m)) < 60) continue;
+            int d = dist(m, n);
+            if (d < bd || d == bd && m < best) {
+                bd = d;
+                best = m;
+            }
+        }
+        return best;
+    }
+
+    /** Hafen und Werft nur direkt an der Küste eines Meeres */
+    public boolean coastOk(int n) {
+        if (n < 0) return false;
+        int d = dockFor(n);
+        return d >= 0 && dist(d, n) <= 4;
+    }
+
+    public int dockOf(Building b) {
+        if (b.dockP1 == 0) b.dockP1 = dockFor(b.node) + 1;
+        return b.dockP1 - 1;
+    }
+
+    Ship shipById(int id) {
+        if (ships == null) return null;
+        for (Ship sh : ships) if (sh.id == id) return sh;
+        return null;
+    }
+
+    public int shipCount(int pl) {
+        int n = 0;
+        if (ships != null) for (Ship sh : ships) if (sh.player == pl) n++;
+        return n;
+    }
+
+    public int harborCount(int pl) {
+        int n = 0;
+        for (Building b : buildings.values()) if (b.player == pl && b.type == B_HARBOR && b.done) n++;
+        return n;
+    }
+
+    boolean shipsEnough(int pl) {
+        return shipCount(pl) >= Math.min(6, 1 + harborCount(pl));
+    }
+
+    /** Hafen, der mit dem Hauptquartier über Wege verbunden ist */
+    public boolean homePort(Building h) {
+        Building hq = hqB(h.player);
+        return hq != null && connected(hq.flag, h.flag);
+    }
+
+    Building mainPort(int pl) {
+        Building best = null;
+        for (Building b : buildings.values())
+            if (b.player == pl && b.type == B_HARBOR && b.done && homePort(b) && (best == null || b.id < best.id)) best = b;
+        return best;
+    }
+
+    /** neues Schiff an der Werft ins Wasser lassen */
+    private boolean launchShip(Building yard) {
+        int d = dockOf(yard);
+        if (d < 0) return false;
+        Ship sh = new Ship();
+        sh.id = newId();
+        sh.player = yard.player;
+        sh.node = d;
+        sh.state = SH_YARD;
+        sh.at = -1;
+        ships.add(sh);
+        msg("Werft: Ein neues Schiff ist fertig!", yard.node, yard.player);
+        ev(E_SPLASH, d);
+        return true;
+    }
+
+    /** was diese Ware auf einer Insel immer auf Vorrat liegen soll */
+    static int islandBase(int t) {
+        switch (t) {
+            case WARE_BOARD: return 8;
+            case WARE_STONE: return 8;
+            case WARE_FISH: case WARE_BREAD: return 3;
+            case WARE_MEAT: return 2;
+            default: return 0;
+        }
+    }
+
+    /** Alle 2 Sekunden: was brauchen die Inseln, wohin fahren die Schiffe? */
+    void shipPlan() {
+        if (ships == null) return;
+        for (int pl = 0; pl < players; pl++) {
+            ArrayList<Building> isl = new ArrayList<>();
+            Building main = mainPort(pl);
+            for (Building b : buildings.values()) {
+                if (b.player != pl || b.type != B_HARBOR || !b.done) continue;
+                b.hPull = null;
+                if (b != main && !homePort(b)) isl.add(b);
+            }
+            int[] pull = new int[NWARES];
+            for (Building h : isl) {
+                if (h.hNeed == null) h.hNeed = new int[NWARES];
+                Route rt = dijkstra(h.flag);
+                int[] def = new int[NWARES];
+                for (Building b : buildings.values()) {
+                    if (b.player != pl || isStorage(b) || !rt.dist.containsKey(b.flag)) continue;
+                    for (int t = 0; t < NWARES; t++) if (t != WARE_BOAT) def[t] += Math.max(0, deficit(b, t));
+                }
+                for (int t = 0; t < NWARES; t++) {
+                    int inbound = 0;
+                    for (Ship sh : ships) if (sh.player == pl && sh.dest == h.id && sh.state == SH_SAIL) inbound += sh.cargo[t];
+                    h.hNeed[t] = Math.max(0, Math.min(20, def[t] + islandBase(t) - h.stock[t] - inbound));
+                    pull[t] += h.hNeed[t];
+                }
+            }
+            if (main != null) {
+                main.hPull = new int[NWARES];
+                for (int t = 0; t < NWARES; t++) main.hPull[t] = Math.min(30, pull[t]);
+            }
+            for (Ship sh : ships) {
+                if (sh.player != pl) continue;
+                if (sh.state == SH_YARD) {
+                    if (main != null) goTo(sh, main);
+                    continue;
+                }
+                if (sh.state != SH_IDLE) continue;
+                Building at = buildings.get(sh.at);
+                if (at == null || at.type != B_HARBOR) {
+                    if (main != null) goTo(sh, main);
+                    else if (!isl.isEmpty()) goTo(sh, isl.get(0));
+                    continue;
+                }
+                if (isl.contains(at)) {
+                    // Insel: Überschuss (z.B. Gold, Kohle) mit nach Hause nehmen
+                    if (main == null) continue;
+                    int room = SHIP_CAP;
+                    for (int t = 0; t < NWARES && room > 0; t++) {
+                        int keep = islandBase(t) + localNeed(at, t);
+                        int k = Math.min(room, at.stock[t] - keep);
+                        if (k <= 0) continue;
+                        at.stock[t] -= k;
+                        sh.cargo[t] += k;
+                        room -= k;
+                    }
+                    goTo(sh, main);
+                    continue;
+                }
+                // Heimathafen: Insel mit dem größten Bedarf beliefern
+                Building best = null;
+                int bestN = 0;
+                for (Building h : isl) {
+                    int n = 0;
+                    for (int t = 0; t < NWARES; t++) n += Math.min(h.hNeed[t], at.stock[t]);
+                    if (n > bestN || n == bestN && n > 0 && best != null && h.id < best.id) {
+                        bestN = n;
+                        best = h;
+                    }
+                }
+                if (best != null) {
+                    int room = SHIP_CAP;
+                    for (int t = 0; t < NWARES && room > 0; t++) {
+                        int k = Math.min(room, Math.min(best.hNeed[t], at.stock[t]));
+                        if (k <= 0) continue;
+                        at.stock[t] -= k;
+                        sh.cargo[t] += k;
+                        best.hNeed[t] -= k;
+                        room -= k;
+                    }
+                    goTo(sh, best);
+                    continue;
+                }
+                // nichts zu bringen: Überschuss einer Insel abholen
+                for (Building h : isl) {
+                    int extra = 0;
+                    for (int t = 0; t < NWARES; t++) extra += Math.max(0, h.stock[t] - islandBase(t) - localNeed(h, t));
+                    boolean taken = false;
+                    for (Ship o : ships) if (o != sh && o.dest == h.id && o.state == SH_SAIL) taken = true;
+                    if (extra >= 6 && !taken) {
+                        goTo(sh, h);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /** was die Gebäude rund um einen Inselhafen gerade von dieser Ware brauchen */
+    private int localNeed(Building h, int t) {
+        Route rt = dijkstra(h.flag);
+        int n = 0;
+        for (Building b : buildings.values())
+            if (b.player == h.player && !isStorage(b) && rt.dist.containsKey(b.flag)) n += Math.max(0, deficit(b, t));
+        return n;
+    }
+
+    private void goTo(Ship sh, Building h) {
+        int d = dockOf(h);
+        if (d < 0) return;
+        if (sh.node == d) {
+            arrive(sh, h);
+            return;
+        }
+        int[] p = waterPath(sh.node, d, W + H);
+        if (p == null) {
+            if (sh.state != SH_YARD) sh.state = SH_IDLE;
+            return;
+        }
+        sh.path = p;
+        sh.pi = 0;
+        sh.next = -1;
+        sh.prog = 0;
+        sh.dest = h.id;
+        sh.state = SH_SAIL;
+    }
+
+    private void arrive(Ship sh, Building h) {
+        sh.at = h.id;
+        sh.state = SH_IDLE;
+        sh.path = null;
+        sh.next = -1;
+        if (sh.load() > 0) {
+            for (int t = 0; t < NWARES; t++) h.stock[t] += sh.cargo[t];
+            java.util.Arrays.fill(sh.cargo, 0);
+            ev(E_DROP, h.node);
+        }
+    }
+
+    /** Schiff ein Stück weiterfahren */
+    private void sail(Ship sh, float dt) {
+        if (sh.path == null || (sh.state != SH_SAIL && sh.state != SH_EXPO)) return;
+        if (sh.next < 0) {
+            if (sh.pi >= sh.path.length) {
+                sh.path = null;
+                if (sh.state == SH_EXPO) expoArrive(sh);
+                else {
+                    Building h = buildings.get(sh.dest);
+                    if (h != null) arrive(sh, h);
+                    else sh.state = SH_IDLE;
+                }
+                return;
+            }
+            sh.next = sh.path[sh.pi++];
+            sh.prog = 0;
+            int dx = (sh.next % W) * 2 + ((sh.next / W) & 1) - (sh.node % W) * 2 - ((sh.node / W) & 1);
+            if (dx > 0) sh.face = 1;
+            else if (dx < 0) sh.face = -1;
+        }
+        sh.prog += dt * 2.4f;
+        if (sh.prog >= 1f) {
+            sh.node = sh.next;
+            sh.next = -1;
+            sh.prog = 0;
+            explore(sh.player, sh.node, 3);
+        }
+    }
+
+    /** Nebel um einen Punkt aufdecken */
+    private void explore(int pl, int n, int r) {
+        boolean[] ex = exploredOf(pl);
+        boolean any = false;
+        for (int m : around(n, r))
+            if (!ex[m]) {
+                ex[m] = true;
+                any = true;
+            }
+        if (any) exploredVer++;
+    }
+
+    /** Expedition vorbereiten: Schiff im Hafen lädt Baumaterial für einen neuen Hafen */
+    boolean startExpedition(int pl, int harborId) {
+        Building h = buildings.get(harborId);
+        if (h == null || h.player != pl || h.type != B_HARBOR || !h.done) return false;
+        Ship sh = null;
+        for (Ship x : ships) if (x.player == pl && x.state == SH_IDLE && x.at == h.id && x.load() == 0) sh = x;
+        if (sh == null) return false;
+        int[] cost = B_COST[B_HARBOR];
+        for (int t = 0; t < cost.length; t++) if (h.stock[t] < cost[t]) return false;
+        for (int t = 0; t < cost.length; t++) {
+            h.stock[t] -= cost[t];
+            sh.cargo[t] += cost[t];
+        }
+        sh.state = SH_EXPO_WAIT;
+        return true;
+    }
+
+    /** freier Platz für einen Expeditions-Hafen (auch außerhalb des eigenen Landes) */
+    public boolean expoSiteOk(int n, int pl) {
+        if (n < 0 || terrain[n] != T_GRASS || obj[n] != O_NONE || roadDirs[n] != 0) return false;
+        if (owner[n] != 0 && owner[n] != pl + 1) return false;
+        int f = nb(n, 1);
+        if (f < 0 || terrain[f] == T_WATER || terrain[f] == T_LAVA || obj[f] != O_NONE || roadDirs[f] != 0) return false;
+        if (owner[f] != 0 && owner[f] != pl + 1) return false;
+        for (int d = 0; d < 6; d++) {
+            int m = nb(n, d);
+            if (m < 0 || !passableTerrain(m)) return false;
+            if (d >= 3 && d <= 5 && (obj[m] != O_NONE || terrain[m] == T_MOUNTAIN)) return false;
+            if (obj[m] == O_BUILDING || obj[m] == O_BLOCK || d != 1 && obj[m] == O_FLAG) return false;
+        }
+        return coastOk(n);
+    }
+
+    /** Expedition losschicken: Ziel ist ein Küstenplatz */
+    boolean sendExpedition(int pl, int shipId, int n) {
+        Ship sh = shipById(shipId);
+        if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT || !expoSiteOk(n, pl)) return false;
+        int d = dockFor(n);
+        if (d < 0 || lakeOf(d) != lakeOf(sh.node)) return false;
+        int[] p = sh.node == d ? new int[0] : waterPath(sh.node, d, W + H);
+        if (p == null) return false;
+        sh.path = p;
+        sh.pi = 0;
+        sh.next = -1;
+        sh.expoNode = n;
+        sh.state = SH_EXPO;
+        return true;
+    }
+
+    /** Expedition ist angekommen: Hafen-Baustelle gründen */
+    private void expoArrive(Ship sh) {
+        int n = sh.expoNode, pl = sh.player;
+        sh.expoNode = -1;
+        if (!expoSiteOk(n, pl)) {
+            msg("Expedition: Der Platz ist nicht mehr frei – das Schiff kehrt um", sh.node, pl);
+            expoBack(sh);
+            return;
+        }
+        Building b = new Building();
+        b.id = newId();
+        b.type = B_HARBOR;
+        b.player = pl;
+        b.node = n;
+        b.expo = true;
+        b.occupied = true;
+        buildings.put(b.id, b);
+        obj[n] = O_BUILDING;
+        objId[n] = b.id;
+        for (int d : new int[]{3, 4, 5}) {
+            int m = nb(n, d);
+            obj[m] = O_BLOCK;
+            objId[m] = b.id;
+        }
+        recomputeTerritory();
+        int fn = nb(n, 1);
+        Flag f = flagAt(fn);
+        if (f == null) f = placeFlag(fn, pl);
+        if (f == null) {
+            // geht doch nicht: alles zurück
+            buildings.remove(b.id);
+            obj[n] = O_NONE;
+            for (int d : new int[]{3, 4, 5}) obj[nb(n, d)] = O_NONE;
+            recomputeTerritory();
+            expoBack(sh);
+            return;
+        }
+        b.flag = f.id;
+        int[] cost = B_COST[B_HARBOR];
+        for (int t = 0; t < cost.length; t++) {
+            b.got[t] = cost[t];
+            sh.cargo[t] -= Math.min(sh.cargo[t], cost[t]);
+        }
+        b.status = "Wartet auf Bauarbeiter (kommt mit dem Schiff)";
+        sh.at = b.id;
+        msg("Expedition gelandet! Hier entsteht ein neuer Hafen.", n, pl);
+        ev(E_DONE, n);
+        Building main = mainPort(pl);
+        if (main != null) goTo(sh, main);
+        else sh.state = SH_IDLE;
+    }
+
+    private void expoBack(Ship sh) {
+        Building main = mainPort(sh.player);
+        if (main != null) goTo(sh, main);
+        else sh.state = SH_IDLE;
     }
 
     /** Gewässer, an dem ein Fischer arbeitet (-1 = keins) */
@@ -2841,6 +3313,7 @@ public class World implements Serializable {
             int pl = b.player;
             if (!b.done && b.builder < 0) {
                 int[] p = pathFromHq(b);
+                if (p == null && b.expo) p = new int[]{b.node, b.node};
                 if (p == null) { b.status = "Kein Weg zum Hauptquartier"; continue; }
                 if (!canStaff(pl, J_BUILDER, b)) continue;
                 takeWorker(pl, J_BUILDER);
@@ -2929,15 +3402,26 @@ public class World implements Serializable {
             int mid = r.path.length / 2;
             if (needHelper && mid > 1) mid--;
             int[] p = null;
-            int[] pa = netPath(h.flag, r.a);
-            if (pa != null) {
-                p = pa;
-                for (int k = 1; k <= mid; k++) p = concat(p, r.path[k]);
-            } else {
-                int[] pb = netPath(h.flag, r.b);
-                if (pb != null) {
-                    p = pb;
-                    for (int k = r.path.length - 2; k >= mid; k--) p = concat(p, r.path[k]);
+            ArrayList<Building> from = new ArrayList<>();
+            from.add(h);
+            if (hasShip(pl))
+                for (Building hb : buildings.values()) if (hb.player == pl && hb.type == B_HARBOR && hb.done) from.add(hb);
+            for (Building o : from) {
+                int[] pa = netPath(o.flag, r.a);
+                if (pa != null) {
+                    p = pa;
+                    for (int k = 1; k <= mid; k++) p = concat(p, r.path[k]);
+                } else {
+                    int[] pb = netPath(o.flag, r.b);
+                    if (pb != null) {
+                        p = pb;
+                        for (int k = r.path.length - 2; k >= mid; k--) p = concat(p, r.path[k]);
+                    }
+                }
+                if (p != null) {
+                    // Träger für eine Insel: geht im Hafen an Land
+                    if (o != h) p = concat(new int[]{o.node}, p);
+                    break;
                 }
             }
             if (p == null) continue;
@@ -2971,8 +3455,10 @@ public class World implements Serializable {
         ArrayList<Building> stores = new ArrayList<>(), cons = new ArrayList<>();
         for (Building b : buildings.values()) {
             if (b.player != pl) continue;
-            if (isStorage(b)) stores.add(b);
-            else cons.add(b);
+            if (isStorage(b)) {
+                stores.add(b);
+                if (b.type == B_HARBOR && b.hPull != null) cons.add(b);
+            } else cons.add(b);
         }
         if (cons.isEmpty()) return;
         for (Building st : stores) {
@@ -3002,12 +3488,14 @@ public class World implements Serializable {
         for (int i = 0; i < n; i++) {
             int idx = (demandPos + i) % n;
             Building b = cons.get(idx);
-            int c = !b.done ? (b.prio ? 0 : 1) : 2;
+            if (b == st) continue;
+            boolean port = b.type == B_HARBOR;
+            int c = port ? 1 : !b.done ? (b.prio ? 0 : 1) : 2;
             if (c != cls || !rt.dist.containsKey(b.flag)) continue;
             for (int t = 0; t < NWARES; t++) {
                 if (st.stock[t] <= 0 || deficit(b, t) <= 0) continue;
                 Flag bf = flags.get(b.flag);
-                if (manyStores && nearestStorage(bf, t) != st.id) continue;
+                if (port ? st.type == B_HARBOR : manyStores && nearestStorage(bf, t) != st.id) continue;
                 st.stock[t]--;
                 Ware w = new Ware();
                 w.type = t;
@@ -3093,6 +3581,22 @@ public class World implements Serializable {
             if (brain == null) brain = new Ai(1);
             brain.tick(this, dt);
         }
+        if (mission > 0 && !missionWon) {
+            missionT += dt;
+            if (missionT >= 3f) {
+                missionT = 0;
+                if (Missions.done(this, mission - 1)) {
+                    missionWon = true;
+                    msg("Mission geschafft: " + Missions.LIST[mission - 1].name + "!", hqB(0).node, 0);
+                }
+            }
+        }
+        shipT += dt;
+        if (shipT >= 2f) {
+            shipT = 0;
+            shipPlan();
+        }
+        if (ships != null) for (Ship sh : new ArrayList<>(ships)) sail(sh, dt);
         congT += dt;
         if (congT >= 4f) {
             congT = 0;
@@ -3290,6 +3794,10 @@ public class World implements Serializable {
                 if (b.used >= total) {
                     b.done = true;
                     b.builder = -1;
+                    if (b.type == B_HARBOR) {
+                        b.occupied = true;
+                        recomputeTerritory();
+                    }
                     b.status = "Fertig";
                     msg(B_NAMES[b.type] + " ist fertig gebaut", b.node, b.player);
                     ev(E_DONE, b.node);
@@ -3439,6 +3947,16 @@ public class World implements Serializable {
                 int out = RECIPE_OUT[b.type];
                 if (out == -2) out = b.making;
                 if (out == -3) out = b.produced % 2 == 0 ? WARE_SWORD : WARE_SHIELD;
+                if (out == -4) {
+                    // Werft: ein Stück Schiff mehr
+                    b.produced++;
+                    b.shipProg++;
+                    if (b.shipProg >= SHIP_BOARDS) {
+                        if (launchShip(b)) b.shipProg = 0;
+                        else b.shipProg = SHIP_BOARDS - 1;
+                    }
+                    out = -1;
+                }
                 if (b.type == B_SAW && b.making == WARE_BOAT) {
                     out = WARE_BOAT;
                     b.making = -1;
@@ -3499,6 +4017,12 @@ public class World implements Serializable {
             b.status = "Wartet auf " + miss;
             b.problem = true;
             s.timer = 1f;
+            return;
+        }
+        if (b.type == B_SHIPYARD && shipsEnough(b.player)) {
+            b.status = "Genug Schiffe – macht Pause (ein neuer Hafen braucht mehr)";
+            b.problem = false;
+            s.timer = 4f;
             return;
         }
         if (isMine(b.type)) {

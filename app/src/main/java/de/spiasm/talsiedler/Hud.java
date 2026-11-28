@@ -610,9 +610,34 @@ public class Hud {
                     y = wrap(c, "Hier gelagert: " + sum + " Waren. Waren, die gerade niemand braucht, kommen ins nächste Lager.", x, y, in, 18 * u, dark);
                 }
                 if (World.isMilitary(b.type)) {
-                    int inside = w.inside(b), cap = World.B_CAP[b.type];
-                    y = wrap(c, "Soldaten: " + inside + " von " + cap + (b.occupied ? " – hält das Land im Umkreis." : " – wartet auf Soldaten."), x, y, in, 18 * u, dark);
+                    int inside = w.inside(b), cap = World.B_CAP[b.type], want = World.wantSol(b);
+                    y = wrap(c, "Soldaten: " + inside + " von " + want + (b.occupied ? " – hält das Land im Umkreis." : " – wartet auf Soldaten."), x, y, in, 18 * u, dark);
                     y = rankRow(c, w.insideRanks(b), x, y + 4 * u, in);
+                    if (b.done) {
+                        final World.Building mb = b;
+                        // Anzahl: [−]  3 von 4  [+]
+                        float bh = 44 * u, bw = 64 * u;
+                        text(c, "Wie viele:", x, y + 29 * u, 17 * u, dark, true, Paint.Align.LEFT);
+                        float lx = x + 110 * u;
+                        button(c, lx, y, bw, bh, "−", 0xFF8D6E4A, want > 1, () -> host.exec(new int[]{World.C_MILSET, me, mb.id, World.wantSol(mb) - 1}));
+                        text(c, want + " von " + cap, lx + bw + (in - 110 * u - 2 * bw) / 2, y + 29 * u, 20 * u, dark, true, Paint.Align.CENTER);
+                        button(c, x + in - bw, y, bw, bh, "+", 0xFF8D6E4A, want < cap, () -> host.exec(new int[]{World.C_MILSET, me, mb.id, World.wantSol(mb) + 1}));
+                        y += bh + 10 * u;
+                        // Welche: gemischt / starke / schwache
+                        String[] lb = {"Gemischt", "Starke", "Schwache"};
+                        String[] info = {"Es kommen die Soldaten, die gerade frei sind.",
+                                "Schwache Soldaten werden nach und nach gegen stärkere aus dem Hauptquartier getauscht.",
+                                "Starke Soldaten gehen zurück ins Hauptquartier, schwache kommen dafür – gut fürs Hinterland."};
+                        float gw = (in - 2 * 8 * u) / 3;
+                        for (int k = 0; k < 3; k++) {
+                            final int kk = k;
+                            button(c, x + k * (gw + 8 * u), y, gw, bh, lb[k], b.solPref == k ? 0xFF1565C0 : 0xFFA8957A, true, () -> {
+                                host.exec(new int[]{World.C_MILPREF, me, mb.id, kk});
+                                say(info[kk]);
+                            });
+                        }
+                        y += bh + 32 * u;
+                    }
                     y = wrap(c, b.stopped ? "Ausbildung ist aus." : "Gold hier: " + b.stock[World.WARE_GOLD] + " – jedes Gold macht einen Soldaten einen Rang stärker.", x, y, in, 16 * u, 0xFF5D4037);
                 }
             }
@@ -1004,9 +1029,9 @@ public class Hud {
             "6. Wachstube (2 Soldaten), Wachturm (4) und Festung (8) an der Grenze: sobald ein Soldat drin ist, wächst dein Land.",
             "7. Viel benutzte Wege werden gepflastert (schneller) und bekommen bei noch mehr Verkehr einen zweiten Träger.",
             "8. Nahrung: Fischer (am Wasser), Jäger (im Wald), Bauernhof → Mühle → Bäckerei (+ Brunnen), Schweinezucht → Metzgerei.",
-            "9. Erkunden: An jeder Fahne kannst du einen Späher losschicken – er deckt den Nebel um die Fahne herum auf. Bergbau: Geologen an eine Fahne am Berg schicken, dann die passende Mine auf den Berg bauen. Minen brauchen Nahrung. Eisenschmelze: Erz + Kohle → Eisen. Werkzeugmacher: Eisen + Brett → Werkzeug.",
+            "9. Erkunden: An jeder Fahne kannst du einen Späher losschicken – er deckt den Nebel um die Fahne herum auf. Bergbau: Geologen an eine Fahne am Berg schicken, dann die passende Mine auf den Berg bauen. Eine Mine baut alles im Umkreis von 4 Schritten ab. Minen brauchen Nahrung. Eisenschmelze: Erz + Kohle → Eisen. Werkzeugmacher: Eisen + Brett → Werkzeug.",
             "10. Jeder Beruf braucht sein Werkzeug (Axt, Säge, Spitzhacke …). Fehlt eins, steht es beim Gebäude. Menü → „Werkzeug“ bestimmt, was zuerst gemacht wird.",
-            "11. Soldaten: Der Waffenschmied macht aus Eisen + Kohle abwechselnd Schwert und Schild. Im Hauptquartier wird daraus mit einem freien Siedler ein neuer Soldat. Gold in einem Wachgebäude macht Soldaten stärker (5 Ränge: Helmfarbe grau, bronze, silber, blau, gold).",
+            "11. Soldaten: Der Waffenschmied macht aus Eisen + Kohle abwechselnd Schwert und Schild. Im Hauptquartier wird daraus mit einem freien Siedler ein neuer Soldat. Gold in einem Wachgebäude macht Soldaten stärker (5 Ränge: Helmfarbe grau, bronze, silber, blau, gold). Wachgebäude antippen: mit − und + einstellen, wie viele Soldaten drin sein sollen, und ob starke oder schwache kommen.",
             "12. Kampf (gegen den Computer oder im Bluetooth-Kampf): Gegnerisches Wachgebäude antippen → Anzahl wählen → „Angreifen!“. Die Soldaten kämpfen einzeln gegen die Verteidiger. Gewinnen sie, gehört das Gebäude dir – alles vom Gegner auf dem neuen Land brennt ab. Wer das Hauptquartier des anderen erobert, gewinnt.",
             "13. Lagerhaus: zweites Lager, kurze Wege. Späherhütte: der Späher erkundet den Nebel. Bei Baustellen: „Zuerst bauen“.",
             "14. Zu zweit: Menü → „2 Spieler“. Die Tablets einmal in den Android-Einstellungen per Bluetooth koppeln. Einer tippt „Spiel erstellen“, der andere wählt dieses Tablet aus der Liste.",

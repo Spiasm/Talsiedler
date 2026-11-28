@@ -90,7 +90,7 @@ public class World implements Serializable {
     public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11};
     /** Platz für Soldaten */
     public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8};
-    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 2, 2, 2, 2, 0, 0, 0, 17, 0, 0};
+    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0};
     /** was ein Gebäude verarbeitet (Minen: eins der drei Nahrungsmittel) */
     public static final int[][] RECIPE_IN = {{}, {}, {}, {}, {WARE_LOG}, {}, {}, {}, {}, {}, {}, {WARE_GRAIN},
             {WARE_FLOUR, WARE_WATER}, {WARE_GRAIN, WARE_WATER}, {WARE_PIG}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
@@ -216,6 +216,8 @@ public class World implements Serializable {
         public int[] got = new int[NWARES], incoming = new int[NWARES], stock = new int[NWARES];
         /** Baustelle wird bevorzugt beliefert */
         public boolean prio;
+        /** Militär: gewünschte Soldatenzahl (0 = voll besetzen) und Wahl 0 = gemischt, 1 = starke, 2 = schwache */
+        public int solWant, solPref;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
         public int used;
@@ -530,6 +532,29 @@ public class World implements Serializable {
         return -1;
     }
 
+    /** wie viele Soldaten in dieses Militärgebäude sollen */
+    public static int wantSol(Building b) {
+        int cap = B_CAP[b.type];
+        return b.solWant <= 0 ? cap : Math.min(cap, b.solWant);
+    }
+
+    /** bester (strong) bzw. schwächster Rang im Hauptquartier, -1 = keiner */
+    int hqRank(int pl, boolean strong) {
+        int[] r = ranks(pl);
+        for (int i = 0; i < 5; i++) {
+            int k = strong ? 4 - i : i;
+            if (r[k] > 0) return k;
+        }
+        return -1;
+    }
+
+    /** Soldat aus einem Militärgebäude ins Hauptquartier zurückschicken */
+    private void sendSoldierHome(Building b, Settler x) {
+        sol(b).remove((Integer) x.id);
+        x.node = b.node;
+        walkHome(x, false);
+    }
+
     public static int maxHp(int rank) {
         return 3 + 2 * rank;
     }
@@ -583,7 +608,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -613,6 +638,18 @@ public class World implements Serializable {
                 return sendScout(c[2], pl);
             case C_ATTACK:
                 return attack(c[2], pl, c[3]);
+            case C_MILSET: {
+                Building b = buildings.get(c[2]);
+                if (b == null || b.player != pl || !isMilitary(b.type)) return false;
+                b.solWant = Math.max(1, Math.min(B_CAP[b.type], c[3]));
+                return true;
+            }
+            case C_MILPREF: {
+                Building b = buildings.get(c[2]);
+                if (b == null || b.player != pl || !isMilitary(b.type)) return false;
+                b.solPref = Math.max(0, Math.min(2, c[3]));
+                return true;
+            }
             case C_PRIO: {
                 Building b = buildings.get(c[2]);
                 if (b == null || b.player != pl || b.done) return false;
@@ -2511,7 +2548,7 @@ public class World implements Serializable {
     private void attackerWait(Settler s, float dt) {
         Building t = buildings.get(s.atk);
         if (t == null || t.player == s.player || (fallen & (1 << t.player)) != 0) {
-            if (t != null && t.player == s.player && isMilitary(t.type) && sol(t).size() < B_CAP[t.type]) joinGarrison(s, t);
+            if (t != null && t.player == s.player && isMilitary(t.type) && sol(t).size() < wantSol(t)) joinGarrison(s, t);
             else goBack(s);
             return;
         }
@@ -2672,6 +2709,8 @@ public class World implements Serializable {
         java.util.Arrays.fill(t.stock, 0);
         java.util.Arrays.fill(t.incoming, 0);
         t.player = s.player;
+        t.solWant = 0;
+        t.solPref = 0;
         t.occupied = true;
         t.stopped = false;
         t.trainT = 0;
@@ -2688,7 +2727,7 @@ public class World implements Serializable {
         sol(t).add(s.id);
         for (Settler o : new ArrayList<>(settlers.values())) {
             if (o == s || o.job != J_SOLDIER || o.player != s.player || o.atk != t.id || o.state != A_WAIT) continue;
-            if (sol(t).size() < B_CAP[t.type]) joinGarrison(o, t);
+            if (sol(t).size() < wantSol(t)) joinGarrison(o, t);
             else goBack(o);
         }
         t.status = "Erobert";
@@ -2813,7 +2852,34 @@ public class World implements Serializable {
                     Settler x = settlers.get(sl.get(i));
                     if (x == null || x.player != pl || x.state == A_DEAD) sl.remove(i);
                 }
-                if (sl.size() >= B_CAP[b.type]) continue;
+                int want = wantSol(b);
+                // wer drin ist (nicht unterwegs oder beim Angriff)
+                Settler weak = null, strong = null;
+                int in = 0;
+                for (int id : sl) {
+                    Settler x = settlers.get(id);
+                    if (x == null || x.state != S_INSIDE || x.home != b.id) continue;
+                    in++;
+                    if (weak == null || x.rank < weak.rank) weak = x;
+                    if (strong == null || x.rank > strong.rank) strong = x;
+                }
+                if (sl.size() > want) {
+                    // zu viele: einen zurück ins Hauptquartier schicken (mindestens einer bleibt)
+                    if (in > 1) sendSoldierHome(b, b.solPref == 2 ? strong : weak);
+                    continue;
+                }
+                if (sl.size() == want && in == want && in > 0) {
+                    // Tausch: stärkere bzw. schwächere aus dem Hauptquartier holen
+                    if (b.solPref == 1) {
+                        int best = hqRank(pl, true);
+                        if (best > weak.rank) sendSoldierHome(b, weak);
+                    } else if (b.solPref == 2) {
+                        int low = hqRank(pl, false);
+                        if (low >= 0 && low < strong.rank) sendSoldierHome(b, strong);
+                    }
+                    continue;
+                }
+                if (sl.size() >= want) continue;
                 int keep = combat() && !sl.isEmpty() ? 2 : 0;
                 if (soldiers(pl) <= keep) {
                     if (sl.isEmpty()) b.status = "Keine Soldaten frei";
@@ -2822,7 +2888,7 @@ public class World implements Serializable {
                 }
                 int[] p = pathFromHq(b);
                 if (p == null) { b.status = "Kein Weg zum Hauptquartier"; continue; }
-                int rk = takeSoldier(pl, false);
+                int rk = takeSoldier(pl, b.solPref == 1);
                 Settler s = spawn(J_SOLDIER, p, pl);
                 s.rank = rk;
                 s.hp = maxHp(rk);

@@ -181,6 +181,8 @@ public class World implements Serializable {
         public float traffic;
         /** Id des zweiten Trägers, 0 = keiner */
         public int helper;
+        /** Stau: wartende Waren für diesen Weg (alle 4 Sekunden neu gezählt) */
+        public int load;
     }
 
     public static class Animal implements Serializable {
@@ -379,6 +381,9 @@ public class World implements Serializable {
     float recruitT, trainTick;
     public float time;
     float poolT, demandT, requestT, rerouteT, growTick;
+    /** Stau-Erkennung und gerechte Verteilung aus dem Lager */
+    float congT;
+    int congVer, demandPos, demandRR;
     int roadVer;
     final Random rng;
     public final long seed;
@@ -1722,12 +1727,13 @@ public class World implements Serializable {
     }
 
     private transient HashMap<Integer, Route> cache;
-    private transient int cacheVer = -1;
+    private transient int cacheVer = -1, cacheCong = -1;
 
     Route dijkstra(int src) {
-        if (cache == null || cacheVer != roadVer) {
+        if (cache == null || cacheVer != roadVer || cacheCong != congVer) {
             cache = new HashMap<>();
             cacheVer = roadVer;
+            cacheCong = congVer;
         }
         Route rt = cache.get(src);
         if (rt != null) return rt;
@@ -1745,7 +1751,8 @@ public class World implements Serializable {
                 Road r = roads.get(f.road[d]);
                 if (r == null) continue;
                 int other = r.a == f.id ? r.b : r.a;
-                int nd = cur[0] + (r.path.length - 1) * (r.level >= 1 ? 7 : 10) + (r.carrier < 0 ? 40 : 0);
+                int nd = cur[0] + (r.path.length - 1) * (r.level >= 1 ? 7 : 10) + (r.carrier < 0 ? 40 : 0)
+                        + r.load * (r.level >= 2 ? 6 : 12);
                 Integer od = rt.dist.get(other);
                 if (od == null || nd < od) {
                     rt.dist.put(other, nd);
@@ -2892,37 +2899,83 @@ public class World implements Serializable {
     }
 
     private void demand(int pl) {
-        ArrayList<Building> stores = new ArrayList<>();
-        for (Building b : buildings.values()) if (b.player == pl && isStorage(b)) stores.add(b);
+        ArrayList<Building> stores = new ArrayList<>(), cons = new ArrayList<>();
+        for (Building b : buildings.values()) {
+            if (b.player != pl) continue;
+            if (isStorage(b)) stores.add(b);
+            else cons.add(b);
+        }
+        if (cons.isEmpty()) return;
         for (Building st : stores) {
             Flag sf = flags.get(st.flag);
-            if (sf == null || sf.wares.size() >= FLAG_CAP) continue;
+            if (sf == null) continue;
             Route rt = dijkstra(sf.id);
-            boolean sent = false;
-            for (int pass = 0; pass < 2 && !sent; pass++) {
-                for (Building b : buildings.values()) {
-                    if (b.player != pl || isStorage(b) || !rt.dist.containsKey(b.flag)) continue;
-                    boolean pr = b.prio && !b.done;
-                    if ((pass == 0) != pr) continue;
-                    for (int t = 0; t < NWARES; t++) {
-                        if (st.stock[t] <= 0 || deficit(b, t) <= 0) continue;
-                        Flag bf = flags.get(b.flag);
-                        if (stores.size() > 1 && nearestStorage(bf, t) != st.id) continue;
-                        st.stock[t]--;
-                        Ware w = new Ware();
-                        w.type = t;
-                        w.dest = b.id;
-                        b.incoming[t]++;
-                        w.flag = sf.id;
-                        sf.wares.add(w);
-                        route(w, sf);
+            // bis zu 3 Waren je Runde; abwechselnd zuerst Baustellen, dann Betriebe
+            for (int k = 0; k < 3 && sf.wares.size() < FLAG_CAP; k++) {
+                boolean sitesFirst = ((demandRR + k) & 1) == 0;
+                int[] order = {0, sitesFirst ? 1 : 2, sitesFirst ? 2 : 1};
+                boolean sent = false;
+                for (int cls : order) {
+                    if (sendOne(st, sf, rt, cons, cls, stores.size() > 1)) {
                         sent = true;
                         break;
                     }
-                    if (sent) break;
                 }
+                if (!sent) break;
             }
         }
+        demandRR++;
+    }
+
+    /** Eine Ware an das nächste Gebäude der Klasse schicken (0 = „zuerst bauen“, 1 = Baustelle, 2 = Betrieb), reihum */
+    private boolean sendOne(Building st, Flag sf, Route rt, ArrayList<Building> cons, int cls, boolean manyStores) {
+        int n = cons.size();
+        for (int i = 0; i < n; i++) {
+            int idx = (demandPos + i) % n;
+            Building b = cons.get(idx);
+            int c = !b.done ? (b.prio ? 0 : 1) : 2;
+            if (c != cls || !rt.dist.containsKey(b.flag)) continue;
+            for (int t = 0; t < NWARES; t++) {
+                if (st.stock[t] <= 0 || deficit(b, t) <= 0) continue;
+                Flag bf = flags.get(b.flag);
+                if (manyStores && nearestStorage(bf, t) != st.id) continue;
+                st.stock[t]--;
+                Ware w = new Ware();
+                w.type = t;
+                w.dest = b.id;
+                b.incoming[t]++;
+                w.flag = sf.id;
+                sf.wares.add(w);
+                route(w, sf);
+                demandPos = (idx + 1) % n;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Alle 4 Sekunden: Stau zählen und wartende Waren neu schicken (Umwege) */
+    private void congestion() {
+        for (Road r : roads.values()) r.load = 0;
+        for (Flag f : flags.values())
+            for (Ware w : f.wares) {
+                Road r = roads.get(w.next);
+                if (r != null && w.res < 0) r.load++;
+            }
+        for (Settler s : settlers.values())
+            if (s.job == J_CARRIER && s.state == C_DROPWAIT) {
+                Road r = roads.get(s.home);
+                if (r != null) r.load += 4;
+            }
+        congVer++;
+        for (Flag f : flags.values())
+            for (Ware w : f.wares) {
+                if (w.res >= 0) continue;
+                Building d = buildings.get(w.dest);
+                if (d == null || d.flag == f.id) continue;
+                int nr = firstRoad(f.id, d.flag);
+                if (nr >= 0) w.next = nr;
+            }
     }
 
     // ---------------- Simulation ----------------
@@ -2970,6 +3023,11 @@ public class World implements Serializable {
         if (ai > 0 && players > 1 && (fallen & 2) == 0) {
             if (brain == null) brain = new Ai(1);
             brain.tick(this, dt);
+        }
+        congT += dt;
+        if (congT >= 4f) {
+            congT = 0;
+            congestion();
         }
         demandT += dt;
         if (demandT >= 0.5f) {
@@ -3861,7 +3919,10 @@ public class World implements Serializable {
                 Ware w = s.carry;
                 Building d = buildings.get(w.dest);
                 boolean deliverHere = d == null ? hqB(r.player).flag == f.id : d.flag == f.id;
-                if (deliverHere || f.wares.size() < FLAG_CAP) {
+                if (s.state == C_DROPWAIT) s.idle += 0.05f;
+                // nach kurzem Warten trotzdem ablegen, damit sich nie alles gegenseitig blockiert
+                boolean force = s.state == C_DROPWAIT && (s.idle > 4f && f.wares.size() < FLAG_CAP * 2 || s.idle > 12f);
+                if (deliverHere || f.wares.size() < FLAG_CAP || force) {
                     s.carry = null;
                     w.res = -1;
                     w.flag = f.id;

@@ -659,7 +659,7 @@ public class World implements Serializable {
             case C_TOOLPRIO: {
                 int i = c[2];
                 if (i < 0 || i >= NTOOLS) return false;
-                toolPrio(pl)[i] = Math.max(0, Math.min(10, c[3]));
+                toolPrio(pl)[i] = Math.max(0, Math.min(TOOL_MAX, c[3]));
                 return true;
             }
         }
@@ -912,9 +912,12 @@ public class World implements Serializable {
         }
     }
 
+    /** Werkzeug-Vorrat: so viele von jedem Werkzeug sollen im Lager liegen */
+    public static final int TOOL_MAX = 20;
+
     static int[] defaultPrio() {
         int[] p = new int[NTOOLS];
-        java.util.Arrays.fill(p, 5);
+        java.util.Arrays.fill(p, 2);
         return p;
     }
 
@@ -3524,9 +3527,9 @@ public class World implements Serializable {
             if (b.type == B_TOOLS) {
                 int t = chooseTool(b.player);
                 if (t < 0) {
-                    b.status = "Kein Werkzeug gewünscht – stell im Werkzeug-Fenster etwas ein";
-                    b.problem = true;
-                    s.timer = 2f;
+                    b.status = "Vorrat voll – macht Pause (Vorrat im Werkzeug-Fenster einstellen)";
+                    b.problem = false;
+                    s.timer = 3f;
                     return;
                 }
                 b.making = t;
@@ -3550,22 +3553,43 @@ public class World implements Serializable {
         if (b.type == B_SAW) ev(E_SAW, b.node);
     }
 
-    /** Werkzeugmacher: was als Nächstes? Zuerst, worauf ein Gebäude wartet, sonst nach Vorrang. */
+    /** Werkzeuge dieser Art im Vorrat: in den Lagern, unterwegs dorthin und gerade in Arbeit */
+    public int toolHave(int pl, int t) {
+        int n = 0;
+        for (Building b : buildings.values()) {
+            if (b.player != pl) continue;
+            if (isStorage(b)) n += b.stock[t];
+            else if (b.type == B_TOOLS && b.making == t) {
+                Settler x = settlers.get(b.worker);
+                if (x != null && x.state == S_SAW) n++;
+            }
+        }
+        for (Flag f : flags.values())
+            if (f.player == pl) for (Ware w : f.wares) if (w.type == t) n++;
+        for (Settler x : settlers.values())
+            if (x.player == pl && x.carry != null && x.carry.type == t) n++;
+        return n;
+    }
+
+    /** Werkzeugmacher: was als Nächstes? Zuerst, worauf ein Gebäude wartet,
+     *  sonst das Werkzeug, bei dem am meisten zum eingestellten Vorrat fehlt. -1 = alles da, Pause. */
     int chooseTool(int pl) {
         int[] pr = toolPrio(pl), acc = toolAcc(pl);
         Building h = hqB(pl);
         for (Building x : buildings.values())
-            if (x.player == pl && x.toolWait >= FIRST_TOOL && h.stock[x.toolWait] == 0 && pr[x.toolWait - FIRST_TOOL] > 0)
+            if (x.player == pl && x.toolWait >= FIRST_TOOL && x.toolWait < FIRST_TOOL + NTOOLS && toolHave(pl, x.toolWait) == 0)
                 return x.toolWait;
-        int sum = 0, best = -1;
-        for (int i = 0; i < NTOOLS; i++) {
-            if (pr[i] <= 0) continue;
-            acc[i] += pr[i];
-            sum += pr[i];
-            if (best < 0 || acc[i] > acc[best]) best = i;
+        int best = -1, bestGap = 0;
+        for (int k = 0; k < NTOOLS; k++) {
+            int i = Math.floorMod(acc[0] + k, NTOOLS);
+            int gap = pr[i] - toolHave(pl, FIRST_TOOL + i);
+            if (gap > bestGap) {
+                bestGap = gap;
+                best = i;
+            }
         }
         if (best < 0) return -1;
-        acc[best] -= sum;
+        acc[0] = (best + 1) % NTOOLS;
         return FIRST_TOOL + best;
     }
 

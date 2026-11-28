@@ -121,11 +121,11 @@ final class Ai implements Serializable {
 
     /** Werkzeug nur machen, wenn es knapp ist (sonst bleibt Eisen für Waffen) */
     private void toolPlan(World w) {
-        World.Building h = w.hqB(pl);
         int[] pr = w.toolPrio(pl);
         for (int i = 0; i < World.NTOOLS; i++) {
-            int have = h.stock[World.FIRST_TOOL + i];
-            int want = have == 0 ? 8 : have == 1 ? 3 : 0;
+            // Vorrat: von jedem Werkzeug eins auf Lager, Spitzhacke und Hammer zwei
+            int t = World.FIRST_TOOL + i;
+            int want = t == World.T_PICK || t == World.T_HAMMER ? 2 : 1;
             if (pr[i] != want) w.apply(new int[]{World.C_TOOLPRIO, pl, i, want});
         }
     }

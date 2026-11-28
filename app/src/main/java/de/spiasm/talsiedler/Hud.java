@@ -1253,10 +1253,9 @@ public class Hud {
         RectF r = window(c, vw, vh, 980 * u, 640 * u, "Werkzeug");
         int dark = 0xFF3B2A1A;
         float x = r.left + 28 * u, y = r.top + 80 * u, in = r.width() - 56 * u;
-        y = wrap(c, "Der Werkzeugmacher macht immer zuerst, worauf gerade ein Gebäude wartet. Sonst richtet er sich nach dem Vorrang: 0 = gar nicht, 10 = ganz oft.",
+        y = wrap(c, "Stell ein, wie viele von jedem Werkzeug auf Vorrat im Lager liegen sollen. Der Werkzeugmacher macht nur so viele und macht dann Pause – so bleiben Eisen und Bretter übrig. Worauf ein Gebäude wartet, macht er immer sofort – auch bei 0. Die Zahl im Kasten = gewünschter Vorrat.",
                 x, y, in, 16 * u, 0xFF6D5A44) + 6 * u;
         int[] pr = w.toolPrio(me);
-        World.Building h = w.hqB(me);
         float colW = (in - 20 * u) / 2, rh = 82 * u;
         int[] users = {World.J_WOODCUTTER, World.J_SAWYER, World.J_MASON, World.J_BUILDER, World.J_FORESTER, World.J_FISHER, World.J_FARMER, World.J_HUNTER, World.J_BUTCHER, World.J_BAKER};
         for (int i = 0; i < World.NTOOLS; i++) {
@@ -1278,14 +1277,16 @@ public class Hud {
                 c.drawRoundRect(rect(rx, ry, rx + colW, ry + rh - 8 * u), 12 * u, 12 * u, p);
                 p.setStyle(Paint.Style.FILL);
             }
-            text(c, World.WARE_NAMES[t] + "  ·  " + h.stock[t] + " da", rx + 70 * u, ry + 28 * u, 17 * u, dark, true, Paint.Align.LEFT);
-            text(c, waiting ? "Wird gerade gebraucht!" : "für " + J_FOR_TOOL(i, users), rx + 70 * u, ry + 50 * u, 12.5f * u,
+            int have = w.toolHave(me, t);
+            text(c, World.WARE_NAMES[t], rx + 70 * u, ry + 24 * u, 17 * u, dark, true, Paint.Align.LEFT);
+            text(c, "Im Lager: " + have + (have >= pr[i] ? "  ✓" : ""), rx + 70 * u, ry + 45 * u, 14 * u, have >= pr[i] ? 0xFF2E7D32 : dark, true, Paint.Align.LEFT);
+            text(c, waiting ? "Wird gerade gebraucht!" : "für " + J_FOR_TOOL(i, users), rx + 70 * u, ry + 63 * u, 11.5f * u,
                     waiting ? 0xFFC62828 : 0xFF6D5A44, waiting, Paint.Align.LEFT);
             float bx = rx + colW - 204 * u;
-            button(c, bx, ry + 14 * u, 46 * u, 46 * u, "–", 0xFF8D6E4A, true, () -> host.exec(new int[]{World.C_TOOLPRIO, me, ti, pr[ti] - 1}));
+            button(c, bx, ry + 14 * u, 46 * u, 46 * u, "–", 0xFF8D6E4A, pr[i] > 0, () -> host.exec(new int[]{World.C_TOOLPRIO, me, ti, pr[ti] - 1}));
             box(c, rect(bx + 54 * u, ry + 18 * u, bx + 142 * u, ry + 56 * u), 0xFFE0D2B4, 8 * u);
             text(c, String.valueOf(pr[i]), bx + 98 * u, ry + 45 * u, 22 * u, pr[i] == 0 ? 0xFFB0A288 : dark, true, Paint.Align.CENTER);
-            button(c, bx + 150 * u, ry + 14 * u, 46 * u, 46 * u, "+", 0xFF8D6E4A, true, () -> host.exec(new int[]{World.C_TOOLPRIO, me, ti, pr[ti] + 1}));
+            button(c, bx + 150 * u, ry + 14 * u, 46 * u, 46 * u, "+", 0xFF8D6E4A, pr[i] < World.TOOL_MAX, () -> host.exec(new int[]{World.C_TOOLPRIO, me, ti, pr[ti] + 1}));
         }
     }
 

@@ -198,6 +198,8 @@ public class World implements Serializable {
     public static class Ship implements Serializable {
         private static final long serialVersionUID = 1L;
         public int id, player, node, next = -1, state, at, dest, expoNode = -1, face = 1;
+        /** Expedition: möglicher Hafenplatz an der aktuellen Anlegestelle (+1, 0 = keiner) */
+        public int expoSiteP1;
         public float prog;
         public int[] path;
         public int pi;
@@ -209,7 +211,7 @@ public class World implements Serializable {
         }
     }
 
-    public static final int SH_IDLE = 0, SH_SAIL = 1, SH_EXPO_WAIT = 2, SH_EXPO = 3, SH_YARD = 4;
+    public static final int SH_IDLE = 0, SH_SAIL = 1, SH_EXPO_WAIT = 2, SH_EXPO = 3, SH_YARD = 4, SH_EXPO_MOVE = 5;
     public static final int SHIP_CAP = 15, SHIP_BOARDS = 6;
     public ArrayList<Ship> ships;
     float shipT;
@@ -640,7 +642,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -676,6 +678,17 @@ public class World implements Serializable {
                 if (startExpedition(pl, c[2])) return true;
                 // noch nicht alles da: der Hafen bestellt Material und holt ein Schiff
                 h.expoOrder = true;
+                return true;
+            }
+            case C_EXPODIR:
+                return expoDirection(pl, c[2], c[3]);
+            case C_EXPOHOME: {
+                Ship sh = shipById(c[2]);
+                if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT) return false;
+                Building main = mainPort(pl);
+                if (main == null) return false;
+                sh.expoSiteP1 = 0;
+                goTo(sh, main);
                 return true;
             }
             case C_EXPOCANCEL: {
@@ -2447,7 +2460,7 @@ public class World implements Serializable {
                 if (h.player != pl || h.type != B_HARBOR || !h.done || !h.expoOrder) continue;
                 if (startExpedition(pl, h.id)) {
                     h.expoOrder = false;
-                    msg("Expedition bereit! Hafen antippen und „Ziel wählen“.", h.node, pl);
+                    msg("Expedition bereit! Hafen antippen → „Expedition losschicken“.", h.node, pl);
                     continue;
                 }
                 boolean coming = false;
@@ -2575,11 +2588,15 @@ public class World implements Serializable {
 
     /** Schiff ein Stück weiterfahren */
     private void sail(Ship sh, float dt) {
-        if (sh.path == null || (sh.state != SH_SAIL && sh.state != SH_EXPO)) return;
+        if (sh.path == null || (sh.state != SH_SAIL && sh.state != SH_EXPO && sh.state != SH_EXPO_MOVE)) return;
         if (sh.next < 0) {
             if (sh.pi >= sh.path.length) {
                 sh.path = null;
-                if (sh.state == SH_EXPO) expoArrive(sh);
+                if (sh.state == SH_EXPO_MOVE) {
+                    sh.state = SH_EXPO_WAIT;
+                    sh.at = -1;
+                    msg("Expedition: Anlegestelle erreicht – Hafen bauen oder weiterfahren?", sh.node, sh.player);
+                } else if (sh.state == SH_EXPO) expoArrive(sh);
                 else {
                     Building h = buildings.get(sh.dest);
                     if (h != null) arrive(sh, h);
@@ -2598,7 +2615,7 @@ public class World implements Serializable {
             sh.node = sh.next;
             sh.next = -1;
             sh.prog = 0;
-            explore(sh.player, sh.node, 3);
+            explore(sh.player, sh.node, sh.state == SH_EXPO_MOVE ? 5 : 3);
         }
     }
 
@@ -2653,6 +2670,7 @@ public class World implements Serializable {
         if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT || !expoSiteOk(n, pl)) return false;
         int d = dockFor(n);
         if (d < 0 || lakeOf(d) != lakeOf(sh.node)) return false;
+        sh.expoSiteP1 = 0;
         int[] p = sh.node == d ? new int[0] : waterPath(sh.node, d, W + H);
         if (p == null) return false;
         sh.path = p;
@@ -2660,6 +2678,60 @@ public class World implements Serializable {
         sh.next = -1;
         sh.expoNode = n;
         sh.state = SH_EXPO;
+        return true;
+    }
+
+    /** Bildschirm-Raster: x in halben Feldern, y in Reihen (gleich große Schritte) */
+    static int gx(int n) {
+        return (n % W) * 2 + ((n / W) & 1);
+    }
+
+    static int gy(int n) {
+        return n / W;
+    }
+
+    /** Expedition in eine Richtung schicken (0 = Osten, dann im Uhrzeigersinn je 60°) bis zur nächsten Anlegestelle */
+    boolean expoDirection(int pl, int shipId, int dir) {
+        Ship sh = shipById(shipId);
+        if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT || dir < 0 || dir > 5) return false;
+        int lake = lakeOf(sh.node);
+        double ang = Math.toRadians(dir * 60);
+        double ux = Math.cos(ang), uy = Math.sin(ang);
+        int bestSite = -1, bestDock = -1;
+        double bestD = 1e9;
+        int sx = gx(sh.node), sy = gy(sh.node);
+        for (int n = 0; n < N; n++) {
+            if (owner[n] != 0 || terrain[n] != T_GRASS || obj[n] != O_NONE) continue;
+            if (!expoSiteOk(n, pl)) continue;
+            int d = dockFor(n);
+            if (d < 0 || lakeOf(d) != lake) continue;
+            double dx = gx(d) - sx, dy = (gy(d) - sy) * 1.0;
+            double len = Math.sqrt(dx * dx + dy * dy);
+            if (len < 8) continue;
+            double along = (dx * ux + dy * uy) / len;
+            if (along < 0.75) continue; // höchstens etwa 40° neben der Richtung
+            if (len < bestD || len == bestD && n < bestSite) {
+                bestD = len;
+                bestSite = n;
+                bestDock = d;
+            }
+        }
+        if (bestSite < 0) {
+            msg("Expedition: In diese Richtung gibt es keine Anlegestelle.", sh.node, pl);
+            return true;
+        }
+        int[] p = waterPath(sh.node, bestDock, W + H);
+        if (p == null) {
+            msg("Expedition: Dort kommt das Schiff nicht hin.", sh.node, pl);
+            return true;
+        }
+        sh.path = p;
+        sh.pi = 0;
+        sh.next = -1;
+        sh.prog = 0;
+        sh.at = -1;
+        sh.expoSiteP1 = bestSite + 1;
+        sh.state = SH_EXPO_MOVE;
         return true;
     }
 

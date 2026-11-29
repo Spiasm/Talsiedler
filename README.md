@@ -67,6 +67,6 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Hafen (Lager an der Küste, hält Land) und Werft (baut aus 6 Brettern ein Schiff), Baumenü-Reiter „See“
 - Schiffe bringen von selbst Bretter, Steine, Essen und was gebraucht wird zu Häfen auf anderen Inseln und holen den Überschuss zurück
 - Siedler, Träger und Soldaten fahren mit dem Schiff und gehen im Inselhafen an Land
-- Expedition: Hafen antippen → „Expedition vorbereiten“ (Hafen holt 5 Bretter, 5 Steine und ein Schiff) → „Ziel wählen“ → freie Wiese an einer fremden Küste antippen → dort entsteht ein neuer Hafen mit eigenem Land
+- Expedition: Hafen antippen → „Expedition vorbereiten“ (Hafen holt 5 Bretter, 5 Steine und ein Schiff) → „Expedition losschicken“ → mit Pfeilen von Anlegestelle zu Anlegestelle fahren → „Hafen hier bauen“ → dort entsteht ein neuer Hafen mit eigenem Land
 - Neuer Kartentyp „Karibik“: Inselwelt ohne Sandbänke
 - 7 Missionen mit festen Karten und Aufträgen (Menü → „Missionen“), Fortschritt oben links, geschaffte Missionen bekommen einen Haken

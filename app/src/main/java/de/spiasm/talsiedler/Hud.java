@@ -204,10 +204,15 @@ public class Hud {
             roadTap(n);
             return;
         }
-        if (expoShip >= 0) {
-            expoTap(n);
-            return;
-        }
+        if (expoShip >= 0) return;
+        // eigenes Expeditionsschiff angetippt: Steuerung öffnen
+        if (w.ships != null)
+            for (World.Ship sh : w.ships)
+                if (sh.player == me && (sh.state == World.SH_EXPO_WAIT || sh.state == World.SH_EXPO_MOVE) && World.dist(sh.node, n) <= 1) {
+                    expoShip = sh.id;
+                    select(-1);
+                    return;
+                }
         if (n == ren.selected) select(-1);
         else select(n);
     }
@@ -221,40 +226,109 @@ public class Hud {
     /** Schiff, für das gerade ein Expeditions-Ziel gewählt wird (-1 = keins) */
     int expoShip = -1;
 
-    private void expoTap(int n) {
-        World.Ship sh = null;
-        if (w.ships != null) for (World.Ship x : w.ships) if (x.id == expoShip) sh = x;
-        if (sh == null || sh.state != World.SH_EXPO_WAIT) {
+    private World.Ship expoShipObj() {
+        if (w.ships != null) for (World.Ship x : w.ships) if (x.id == expoShip) return x;
+        return null;
+    }
+
+    private float[] shipWorld(World.Ship sh) {
+        float sx = Renderer.nx(sh.node), sy = Renderer.ny(w, sh.node);
+        if (sh.next >= 0) {
+            sx += (Renderer.nx(sh.next) - sx) * sh.prog;
+            sy += (Renderer.ny(w, sh.next) - sy) * sh.prog;
+        }
+        return new float[]{sx, sy};
+    }
+
+    private void centerShip(World.Ship sh) {
+        float[] p0 = shipWorld(sh);
+        ren.camX = p0[0] - ren.viewW / 2f / ren.zoom;
+        ren.camY = p0[1] - ren.viewH / 2f / ren.zoom;
+        ren.clampCam();
+    }
+
+    /** Expedition steuern: Pfeile ums Schiff, oben Knöpfe */
+    private void expoBanner(Canvas c, int vw) {
+        World.Ship sh = expoShipObj();
+        if (sh == null || sh.player != me || sh.state != World.SH_EXPO_WAIT && sh.state != World.SH_EXPO_MOVE) {
             expoShip = -1;
             return;
         }
-        if (!w.exploredOf(me)[n]) {
-            err("Da ist noch Nebel – dort weiß niemand, wie es aussieht.");
-            return;
+        boolean moving = sh.state == World.SH_EXPO_MOVE;
+        if (moving) centerShip(sh);
+        int site = sh.expoSiteP1 - 1;
+        boolean canBuild = !moving && sh.at < 0 && site >= 0 && w.expoSiteOk(site, me);
+        if (site >= 0) {
+            float hx = (Renderer.nx(site) - ren.camX) * ren.zoom, hy = (Renderer.ny(w, site) - ren.camY) * ren.zoom;
+            float pulse = 1f + 0.15f * (float) Math.sin(w.time * 4);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(4 * u);
+            p.setColor(0xFFFFE082);
+            c.drawCircle(hx, hy - 10 * u, 26 * u * pulse, p);
+            p.setStyle(Paint.Style.FILL);
+            text(c, "Hafen?", hx, hy - 44 * u * pulse, 16 * u, 0xFFFFE082, true, Paint.Align.CENTER);
         }
-        if (!w.expoSiteOk(n, me)) {
-            err("Hier geht kein Hafen. Such eine freie Wiese direkt an der Küste (bis 4 Schritte vom Meer).");
-            return;
+        if (!moving) {
+            float[] wp = shipWorld(sh);
+            float sx = (wp[0] - ren.camX) * ren.zoom, sy = (wp[1] - ren.camY) * ren.zoom - 14 * u;
+            float rad = 92 * u, br = 30 * u;
+            for (int d = 0; d < 6; d++) {
+                final int dd = d;
+                double a = Math.toRadians(d * 60);
+                float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+                float ax = sx + ca * rad, ay = sy + sa * rad;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x55000000);
+                c.drawCircle(ax + 2 * u, ay + 3 * u, br, p);
+                p.setColor(0xEE0E6E80);
+                c.drawCircle(ax, ay, br, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f * u);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(ax, ay, br, p);
+                p.setStyle(Paint.Style.FILL);
+                android.graphics.Path tri = new android.graphics.Path();
+                tri.moveTo(19 * u, 0);
+                tri.lineTo(3 * u, 13 * u);
+                tri.lineTo(3 * u, 5 * u);
+                tri.lineTo(-17 * u, 5 * u);
+                tri.lineTo(-17 * u, -5 * u);
+                tri.lineTo(3 * u, -5 * u);
+                tri.lineTo(3 * u, -13 * u);
+                tri.close();
+                c.save();
+                c.translate(ax, ay);
+                c.rotate(d * 60);
+                c.drawPath(tri, p);
+                c.restore();
+                btns.add(new Btn(rect(ax - br, ay - br, ax + br, ay + br), () -> {
+                    host.exec(new int[]{World.C_EXPODIR, me, expoShip, dd});
+                    host.play(Synth.S_PLACE);
+                }, null));
+            }
         }
-        int d = w.dockFor(n);
-        if (d < 0 || w.lakeOf(d) != w.lakeOf(sh.node)) {
-            err("Dort kommt das Schiff nicht hin – das ist ein anderes Gewässer.");
-            return;
-        }
-        host.exec(new int[]{World.C_EXPOGO, me, sh.id, n});
-        host.play(Synth.S_PLACE);
-        say("Die Expedition sticht in See! Dort entsteht ein neuer Hafen.");
-        expoShip = -1;
-    }
-
-    private void expoBanner(Canvas c, int vw) {
-        float bw = Math.min(vw - 40 * u, 820 * u);
-        RectF r = rect(vw / 2f - bw / 2, 72 * u, vw / 2f + bw / 2, 150 * u);
+        float bw = Math.min(vw - 40 * u, 860 * u);
+        RectF r = rect(vw / 2f - bw / 2, 72 * u, vw / 2f + bw / 2, 196 * u);
         box(c, r, 0xE8124E5C, 14 * u);
         panelRect = r;
         text(c, "Expedition", r.left + 20 * u, r.top + 30 * u, 22 * u, 0xFFFFFFFF, true, Paint.Align.LEFT);
-        text(c, "Tippe auf eine freie Wiese an einer fremden Küste.", r.left + 20 * u, r.top + 58 * u, 17 * u, 0xFFD6F4FF, false, Paint.Align.LEFT);
-        button(c, r.right - 150 * u, r.top + 16 * u, 134 * u, 46 * u, "Später", 0xFF5D6B3A, true, () -> expoShip = -1);
+        String info = moving ? "Das Schiff fährt zur nächsten Anlegestelle …"
+                : canBuild ? "Anlegestelle erreicht! Hier einen Hafen bauen – oder mit den Pfeilen weiterfahren."
+                : "Tippe auf einen Pfeil: Das Schiff fährt in diese Richtung bis zur nächsten Anlegestelle.";
+        text(c, info, r.left + 20 * u, r.top + 58 * u, 16 * u, 0xFFD6F4FF, false, Paint.Align.LEFT);
+        float by = r.top + 70 * u, bh = 44 * u, gap = 10 * u;
+        float b1 = 220 * u, b2 = 210 * u, b3 = 120 * u;
+        final int fs = site;
+        button(c, r.left + 20 * u, by, b1, bh, "Hafen hier bauen", 0xFF2E7D32, canBuild, () -> {
+            host.exec(new int[]{World.C_EXPOGO, me, expoShip, fs});
+            say("Die Expedition geht an Land – hier entsteht ein neuer Hafen!");
+            expoShip = -1;
+        });
+        button(c, r.left + 20 * u + b1 + gap, by, b2, bh, "Zurück nach Hause", 0xFF6D4C41, !moving && sh.at < 0, () -> {
+            host.exec(new int[]{World.C_EXPOHOME, me, expoShip, 0});
+            expoShip = -1;
+        });
+        button(c, r.right - 20 * u - b3, by, b3, bh, "Später", 0xFF5D6B3A, true, () -> expoShip = -1);
     }
 
     private void startRoad(int flagId) {
@@ -1089,9 +1163,10 @@ public class Hud {
         y += 4 * u;
         if (wait != null) {
             final World.Ship ws = wait;
-            button(c, x, y, in, bh, "Ziel für die Expedition wählen", 0xFF0E6E80, true, () -> {
+            button(c, x, y, in, bh, "Expedition losschicken (Pfeile)", 0xFF0E6E80, true, () -> {
                 expoShip = ws.id;
                 select(-1);
+                centerShip(ws);
             });
             y += bh + 8 * u;
             button(c, x, y, in, bh, "Expedition abbrechen", 0xFF6D4C41, true, () -> host.exec(new int[]{World.C_EXPOSTOP, me, ws.id, 0}));
@@ -1152,7 +1227,7 @@ public class Hud {
             "13. Lagerhaus: zweites Lager, kurze Wege. Späherhütte: der Späher erkundet den Nebel. Bei Baustellen: „Zuerst bauen“.",
             "14. Zu zweit: Menü → „2 Spieler“. Die Tablets einmal in den Android-Einstellungen per Bluetooth koppeln. Einer tippt „Spiel erstellen“, der andere wählt dieses Tablet aus der Liste.",
             "15. Neues Spiel: Kartentyp (Allgäu, Alpen, Nordsee, Sahara, Dolomiten, Ätna, Karibik, Zufall) und Größe wählen. Fischer: Ist das Ufer leer, baut das Sägewerk ein Boot – damit rudert er hinaus und bringt 2 Fische. Das Boot bleibt in seinem See.",
-            "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition vorbereiten“ (der Hafen holt sich 5 Bretter, 5 Steine und ein Schiff) → wenn die Meldung kommt: „Ziel wählen“ → eine freie Wiese an einer fremden Küste antippen. Dort entsteht ein neuer Hafen mit eigenem Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
+            "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition vorbereiten“ (der Hafen holt sich 5 Bretter, 5 Steine und ein Schiff) → wenn die Meldung kommt: Hafen antippen → „Expedition losschicken“. Um das Schiff erscheinen Pfeile: Das Schiff fährt in die Richtung bis zur nächsten Anlegestelle und deckt dabei den Nebel auf. Dort „Hafen hier bauen“ oder weiterfahren. Der neue Hafen bekommt eigenes Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
             "17. Missionen: Menü → „Missionen“. Jede Mission hat eine eigene Karte und Aufträge. Oben links siehst du, was noch fehlt. Geschaffte Missionen bekommen einen Haken.",
             "Bedienen: Mit einem Finger schieben, mit zwei Fingern zoomen. „Bauplätze“ zeigt, wo was hinpasst: gelb = klein, orange = groß. „Auslastung“ zeigt, wie fleißig jedes Haus ist. Oben auf die Waren tippen öffnet das Lager. Die kleine Karte unten links bringt dich mit einem Tipp überall hin.",
     };

@@ -2228,6 +2228,16 @@ public class World implements Serializable {
         return B_JOB[type];
     }
 
+    /** Lager, in dem dieses Werkzeug liegt: zuerst das Hauptquartier, sonst Lagerhaus oder Hafen */
+    Building toolStore(int pl, int tool) {
+        Building h = hqB(pl);
+        if (h != null && h.stock[tool] > 0) return h;
+        Building best = null;
+        for (Building b : buildings.values())
+            if (b.player == pl && isStorage(b) && b.stock[tool] > 0 && (best == null || b.id < best.id)) best = b;
+        return best;
+    }
+
     /** Gibt es einen Arbeiter für diesen Beruf (fertig ausgebildet oder Siedler + Werkzeug)? */
     boolean canStaff(int pl, int job, Building b) {
         if (profs(pl)[job] > 0) return true;
@@ -2237,7 +2247,7 @@ public class World implements Serializable {
             return false;
         }
         int tool = J_TOOL[job];
-        if (tool >= 0 && hqB(pl).stock[tool] <= 0) {
+        if (tool >= 0 && toolStore(pl, tool) == null) {
             if (b != null) {
                 b.status = "Wartet auf einen " + J_NAMES[job] + " – es fehlt: " + WARE_NAMES[tool];
                 b.toolWait = tool;
@@ -2263,7 +2273,10 @@ public class World implements Serializable {
         }
         addPool(pl, -1);
         int tool = J_TOOL[job];
-        if (tool >= 0) hqB(pl).stock[tool]--;
+        if (tool >= 0) {
+            Building st = toolStore(pl, tool);
+            if (st != null) st.stock[tool]--;
+        }
     }
 
     /** Siedler ist zurück im Hauptquartier. */

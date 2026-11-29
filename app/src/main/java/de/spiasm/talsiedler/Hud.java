@@ -1096,21 +1096,22 @@ public class Hud {
             y += bh + 8 * u;
             button(c, x, y, in, bh, "Expedition abbrechen", 0xFF6D4C41, true, () -> host.exec(new int[]{World.C_EXPOSTOP, me, ws.id, 0}));
             y += bh + 26 * u;
-        } else {
+        } else if (b.expoOrder) {
             int[] cost = World.B_COST[World.B_HARBOR];
-            boolean mat = b.stock[World.WARE_BOARD] >= cost[World.WARE_BOARD] && b.stock[World.WARE_STONE] >= cost[World.WARE_STONE];
-            boolean can = here != null && mat;
-            final World.Ship hs = here;
-            button(c, x, y, in, bh, "Expedition starten", 0xFF0E6E80, can, () -> {
+            y = wrap(c, "Expedition wird vorbereitet:", x, y, in, 17 * u, 0xFF0E6E80);
+            y = wrap(c, (here != null ? "✓" : "○") + " Schiff im Hafen" + (w.shipCount(me) == 0 ? " – zuerst eine Werft bauen!" : ""), x + 10 * u, y, in, 16 * u, dark);
+            y = wrap(c, (b.stock[World.WARE_BOARD] >= cost[World.WARE_BOARD] ? "✓" : "○") + " Bretter: " + Math.min(b.stock[World.WARE_BOARD], cost[World.WARE_BOARD]) + " von " + cost[World.WARE_BOARD], x + 10 * u, y, in, 16 * u, dark);
+            y = wrap(c, (b.stock[World.WARE_STONE] >= cost[World.WARE_STONE] ? "✓" : "○") + " Steine: " + Math.min(b.stock[World.WARE_STONE], cost[World.WARE_STONE]) + " von " + cost[World.WARE_STONE], x + 10 * u, y, in, 16 * u, dark);
+            y = wrap(c, "Die Träger bringen alles von selbst. Wenn es fertig ist, kommt eine Meldung.", x, y + 2 * u, in, 15 * u, 0xFF5D4037);
+            button(c, x, y + 4 * u, in, bh, "Vorbereitung abbrechen", 0xFF6D4C41, true, () -> host.exec(new int[]{World.C_EXPOCANCEL, me, fb.id, 0}));
+            y += bh + 26 * u;
+        } else {
+            button(c, x, y, in, bh, "Expedition vorbereiten", 0xFF0E6E80, true, () -> {
                 host.exec(new int[]{World.C_EXPO, me, fb.id, 0});
-                if (hs != null) expoShip = hs.id;
-                select(-1);
-                say("Das Schiff ist beladen. Tippe jetzt auf eine Küste, wo der neue Hafen hin soll.");
+                say("Der Hafen bestellt 5 Bretter, 5 Steine und ein Schiff. Sobald alles da ist, kommt eine Meldung.");
             });
             y += bh + 22 * u;
-            if (!can)
-                y = wrap(c, here == null ? "Für eine Expedition muss ein leeres Schiff hier im Hafen liegen."
-                        : "Für eine Expedition braucht der Hafen " + cost[World.WARE_BOARD] + " Bretter und " + cost[World.WARE_STONE] + " Steine.", x, y - 8 * u, in, 15 * u, 0xFF5D4037);
+            y = wrap(c, "Der Hafen holt sich Bretter, Steine und ein leeres Schiff. Danach wählst du das Ziel an einer fremden Küste.", x, y - 8 * u, in, 15 * u, 0xFF5D4037);
         }
         return y;
     }
@@ -1151,7 +1152,7 @@ public class Hud {
             "13. Lagerhaus: zweites Lager, kurze Wege. Späherhütte: der Späher erkundet den Nebel. Bei Baustellen: „Zuerst bauen“.",
             "14. Zu zweit: Menü → „2 Spieler“. Die Tablets einmal in den Android-Einstellungen per Bluetooth koppeln. Einer tippt „Spiel erstellen“, der andere wählt dieses Tablet aus der Liste.",
             "15. Neues Spiel: Kartentyp (Allgäu, Alpen, Nordsee, Sahara, Dolomiten, Ätna, Karibik, Zufall) und Größe wählen. Fischer: Ist das Ufer leer, baut das Sägewerk ein Boot – damit rudert er hinaus und bringt 2 Fische. Das Boot bleibt in seinem See.",
-            "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition starten“ → eine freie Wiese an einer fremden Küste antippen. Dort entsteht ein neuer Hafen mit eigenem Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
+            "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition vorbereiten“ (der Hafen holt sich 5 Bretter, 5 Steine und ein Schiff) → wenn die Meldung kommt: „Ziel wählen“ → eine freie Wiese an einer fremden Küste antippen. Dort entsteht ein neuer Hafen mit eigenem Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
             "17. Missionen: Menü → „Missionen“. Jede Mission hat eine eigene Karte und Aufträge. Oben links siehst du, was noch fehlt. Geschaffte Missionen bekommen einen Haken.",
             "Bedienen: Mit einem Finger schieben, mit zwei Fingern zoomen. „Bauplätze“ zeigt, wo was hinpasst: gelb = klein, orange = groß. „Auslastung“ zeigt, wie fleißig jedes Haus ist. Oben auf die Waren tippen öffnet das Lager. Die kleine Karte unten links bringt dich mit einem Tipp überall hin.",
     };

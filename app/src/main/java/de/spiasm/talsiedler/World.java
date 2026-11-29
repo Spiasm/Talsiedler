@@ -248,6 +248,8 @@ public class World implements Serializable {
         /** Hafen: per Expedition gegründet; was die Insel braucht / was der Heimathafen bestellt */
         public boolean expo;
         public int[] hNeed, hPull;
+        /** Hafen: Expedition wird vorbereitet (bestellt Bretter, Steine und ein Schiff) */
+        public boolean expoOrder;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
         public int used;
@@ -638,7 +640,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -668,8 +670,20 @@ public class World implements Serializable {
                 return sendScout(c[2], pl);
             case C_ATTACK:
                 return attack(c[2], pl, c[3]);
-            case C_EXPO:
-                return startExpedition(pl, c[2]);
+            case C_EXPO: {
+                Building h = buildings.get(c[2]);
+                if (h == null || h.player != pl || h.type != B_HARBOR || !h.done) return false;
+                if (startExpedition(pl, c[2])) return true;
+                // noch nicht alles da: der Hafen bestellt Material und holt ein Schiff
+                h.expoOrder = true;
+                return true;
+            }
+            case C_EXPOCANCEL: {
+                Building h = buildings.get(c[2]);
+                if (h == null || h.player != pl) return false;
+                h.expoOrder = false;
+                return true;
+            }
             case C_EXPOGO:
                 return sendExpedition(pl, c[2], c[3]);
             case C_EXPOSTOP: {
@@ -2012,7 +2026,10 @@ public class World implements Serializable {
 
     int deficit(Building b, int t) {
         if (b.type == B_HQ || b.type == B_STORE && b.done) return 0;
-        if (b.type == B_HARBOR && b.done) return b.hPull == null ? 0 : Math.max(0, b.hPull[t] - b.stock[t] - b.incoming[t]);
+        if (b.type == B_HARBOR && b.done) {
+            int need = (b.hPull == null ? 0 : b.hPull[t]) + (b.expoOrder && t < B_COST[B_HARBOR].length ? B_COST[B_HARBOR][t] : 0);
+            return Math.max(0, need - b.stock[t] - b.incoming[t]);
+        }
         if (!b.done) return cost(b.type, t) - b.got[t] - b.incoming[t];
         if (b.stopped) return 0;
         if (isMilitary(b.type)) {
@@ -2425,14 +2442,37 @@ public class World implements Serializable {
                 main.hPull = new int[NWARES];
                 for (int t = 0; t < NWARES; t++) main.hPull[t] = Math.min(30, pull[t]);
             }
+            // Expedition vorbereiten: Schiff herholen, und sobald alles da ist, beladen
+            for (Building h : buildings.values()) {
+                if (h.player != pl || h.type != B_HARBOR || !h.done || !h.expoOrder) continue;
+                if (startExpedition(pl, h.id)) {
+                    h.expoOrder = false;
+                    msg("Expedition bereit! Hafen antippen und „Ziel wählen“.", h.node, pl);
+                    continue;
+                }
+                boolean coming = false;
+                for (Ship sh : ships)
+                    if (sh.player == pl && (sh.at == h.id && sh.state == SH_IDLE || sh.dest == h.id && sh.state == SH_SAIL && sh.load() == 0)) coming = true;
+                if (coming) continue;
+                for (Ship sh : ships)
+                    if (sh.player == pl && sh.load() == 0 && (sh.state == SH_IDLE || sh.state == SH_YARD)) {
+                        goTo(sh, h);
+                        if (sh.state == SH_SAIL) break;
+                    }
+            }
             for (Ship sh : ships) {
                 if (sh.player != pl) continue;
+                if (sh.state == SH_SAIL && sh.load() == 0) {
+                    Building d = buildings.get(sh.dest);
+                    if (d != null && d.expoOrder) continue;
+                }
                 if (sh.state == SH_YARD) {
                     if (main != null) goTo(sh, main);
                     continue;
                 }
                 if (sh.state != SH_IDLE) continue;
                 Building at = buildings.get(sh.at);
+                if (at != null && at.expoOrder && sh.load() == 0) continue;
                 if (at == null || at.type != B_HARBOR) {
                     if (main != null) goTo(sh, main);
                     else if (!isl.isEmpty()) goTo(sh, isl.get(0));
@@ -3474,7 +3514,7 @@ public class World implements Serializable {
             if (b.player != pl) continue;
             if (isStorage(b)) {
                 stores.add(b);
-                if (b.type == B_HARBOR && b.hPull != null) cons.add(b);
+                if (b.type == B_HARBOR && (b.hPull != null || b.expoOrder)) cons.add(b);
             } else cons.add(b);
         }
         if (cons.isEmpty()) return;
@@ -3511,6 +3551,8 @@ public class World implements Serializable {
             if (c != cls || !rt.dist.containsKey(b.flag)) continue;
             for (int t = 0; t < NWARES; t++) {
                 if (st.stock[t] <= 0 || deficit(b, t) <= 0) continue;
+                // für die Expedition zurückgelegt
+                if (st.type == B_HARBOR && st.expoOrder && t < B_COST[B_HARBOR].length && st.stock[t] <= B_COST[B_HARBOR][t]) continue;
                 Flag bf = flags.get(b.flag);
                 if (port ? st.type == B_HARBOR : manyStores && nearestStorage(bf, t) != st.id) continue;
                 st.stock[t]--;

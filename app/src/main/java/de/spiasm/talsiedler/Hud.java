@@ -72,7 +72,7 @@ public class Hud {
         panelNode = -1;
     }
 
-    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7, WIN_MISSIONS = 8;
+    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7, WIN_MISSIONS = 8, WIN_MILITARY = 9;
     private int buildTab;
     /** eigener Spieler */
     public int me;
@@ -475,9 +475,12 @@ public class Hud {
                 live.add(m);
                 liveUntil.add(now + 9f);
                 any = true;
+                if (m.alarm) alarm = true;
             }
             lastMsgCount = w.msgCount;
-            if (any) host.play(Synth.S_MSG);
+            if (alarm) host.play(Synth.S_ALARM);
+            else if (any) host.play(Synth.S_MSG);
+            alarm = false;
         }
         while (!live.isEmpty() && (liveUntil.get(0) < now || live.size() > 3)) {
             live.remove(0);
@@ -511,6 +514,7 @@ public class Hud {
         if (win == WIN_MP) mpWin(c, vw, vh);
         if (win == WIN_TOOLS) toolsWin(c, vw, vh);
         if (win == WIN_MISSIONS) missionsWin(c, vw, vh);
+        if (win == WIN_MILITARY) militaryWin(c, vw, vh);
     }
 
     private boolean mine(World.Msg m) {
@@ -745,33 +749,14 @@ public class Hud {
                     y = wrap(c, "Schiff in Arbeit: " + b.shipProg + " von " + World.SHIP_BOARDS + " Brettern verbaut.  Schiffe: " + w.shipCount(me), x, y, in, 17 * u, dark);
                 if (b.type == World.B_HARBOR) y = harborInfo(c, b, x, y, in);
                 if (World.isMilitary(b.type)) {
-                    int inside = w.inside(b), cap = World.B_CAP[b.type], want = World.wantSol(b);
+                    int inside = w.inside(b), want = w.wantSol(b);
                     y = wrap(c, "Soldaten: " + inside + " von " + want + (b.occupied ? " – hält das Land im Umkreis." : " – wartet auf Soldaten."), x, y, in, 18 * u, dark);
                     y = rankRow(c, w.insideRanks(b), x, y + 4 * u, in);
                     if (b.done) {
-                        final World.Building mb = b;
-                        // Anzahl: [−]  3 von 4  [+]
-                        float bh = 44 * u, bw = 64 * u;
-                        text(c, "Wie viele:", x, y + 29 * u, 17 * u, dark, true, Paint.Align.LEFT);
-                        float lx = x + 110 * u;
-                        button(c, lx, y, bw, bh, "−", 0xFF8D6E4A, want > 1, () -> host.exec(new int[]{World.C_MILSET, me, mb.id, World.wantSol(mb) - 1}));
-                        text(c, want + " von " + cap, lx + bw + (in - 110 * u - 2 * bw) / 2, y + 29 * u, 20 * u, dark, true, Paint.Align.CENTER);
-                        button(c, x + in - bw, y, bw, bh, "+", 0xFF8D6E4A, want < cap, () -> host.exec(new int[]{World.C_MILSET, me, mb.id, World.wantSol(mb) + 1}));
-                        y += bh + 10 * u;
-                        // Welche: gemischt / starke / schwache
-                        String[] lb = {"Gemischt", "Starke", "Schwache"};
-                        String[] info = {"Es kommen die Soldaten, die gerade frei sind.",
-                                "Schwache Soldaten werden nach und nach gegen stärkere aus dem Hauptquartier getauscht.",
-                                "Starke Soldaten gehen zurück ins Hauptquartier, schwache kommen dafür – gut fürs Hinterland."};
-                        float gw = (in - 2 * 8 * u) / 3;
-                        for (int k = 0; k < 3; k++) {
-                            final int kk = k;
-                            button(c, x + k * (gw + 8 * u), y, gw, bh, lb[k], b.solPref == k ? 0xFF1565C0 : 0xFFA8957A, true, () -> {
-                                host.exec(new int[]{World.C_MILPREF, me, mb.id, kk});
-                                say(info[kk]);
-                            });
-                        }
-                        y += bh + 32 * u;
+                        y = wrap(c, "Bereich: " + World.ZONE_NAMES[b.zone] + " – Füllung " + World.FILL_NAMES[w.milFill(me)[b.zone]]
+                                + ", " + World.PREF_NAMES[w.milPref(me)[b.zone]] + ".", x, y, in, 16 * u, dark);
+                        button(c, x, y + 2 * u, in, 46 * u, "Militär-Einstellungen", 0xFF8E3B2A, true, () -> { win = WIN_MILITARY; select(-1); });
+                        y += 46 * u + 30 * u;
                     }
                     y = wrap(c, b.stopped ? "Ausbildung ist aus." : "Gold hier: " + b.stock[World.WARE_GOLD] + " – jedes Gold macht einen Soldaten einen Rang stärker.", x, y, in, 16 * u, 0xFF5D4037);
                 }
@@ -1017,8 +1002,10 @@ public class Hud {
         button(c, bx, y0, bw, bh, "Statistik", 0xFF5D6B3A, true, () -> { win = WIN_STATS; menu = false; });
         button(c, bx2, y0, bw, bh, "Meldungen", 0xFF5D6B3A, true, () -> { win = WIN_MSGS; menu = false; });
         y0 += bh + gap;
-        button(c, bx, y0, bw, bh, "Lager", 0xFF5D6B3A, true, () -> { win = WIN_STORE; menu = false; });
-        button(c, bx2, y0, bw, bh, "Werkzeug", 0xFF5D6B3A, true, () -> { win = WIN_TOOLS; menu = false; });
+        float bw3 = (bw * 2 + gap - 2 * gap) / 3;
+        button(c, bx, y0, bw3, bh, "Lager", 0xFF5D6B3A, true, () -> { win = WIN_STORE; menu = false; });
+        button(c, bx + bw3 + gap, y0, bw3, bh, "Werkzeug", 0xFF5D6B3A, true, () -> { win = WIN_TOOLS; menu = false; });
+        button(c, bx + 2 * (bw3 + gap), y0, bw3, bh, "Militär", 0xFF8E3B2A, true, () -> { win = WIN_MILITARY; menu = false; });
         y0 += bh + gap;
         button(c, bx, y0, bw, bh, "Ton", 0xFF5D6B3A, true, () -> { win = WIN_SOUND; menu = false; });
         button(c, bx2, y0, bw, bh, "2 Spieler", 0xFF6A1B9A, true, () -> { win = WIN_MP; menu = false; });
@@ -1429,7 +1416,7 @@ public class Hud {
         return r.bottom + 8 * u;
     }
 
-    private boolean missionSmall;
+    private boolean missionSmall, alarm;
     private int missionSeen, missionPick = -1;
 
     private void missionWonBox(Canvas c, int vw, int vh) {
@@ -1449,6 +1436,45 @@ public class Hud {
             host.setMissionDone(mi - 1);
             missionSeen = mi;
         });
+    }
+
+    /** Militär: Füllung und Stärke je Bereich */
+    private void militaryWin(Canvas c, int vw, int vh) {
+        RectF r = window(c, vw, vh, 980 * u, 680 * u, "Militär");
+        int dark = 0xFF3B2A1A;
+        float x = r.left + 28 * u, y = r.top + 76 * u, in = r.width() - 56 * u;
+        y = wrap(c, "Wie voll sollen die Wachgebäude sein, und welche Soldaten sollen rein? Das Spiel ordnet jedes Gebäude selbst einem Bereich zu.", x, y, in, 16 * u, 0xFF6D5A44) + 6 * u;
+        String[] about = {"weit weg von Grenze und Feind", "am Rand deines Landes", "nahe am Gegner"};
+        int[] cnt = new int[3], sold = new int[3];
+        for (World.Building b : w.buildings.values())
+            if (b.player == me && World.isMilitary(b.type) && b.done) {
+                cnt[b.zone]++;
+                sold[b.zone] += w.inside(b);
+            }
+        float bh = 46 * u, gap = 8 * u;
+        for (int z = 0; z < 3; z++) {
+            final int zz = z;
+            RectF zr = rect(x, y, x + in, y + 150 * u);
+            box(c, zr, z == 2 ? 0xFFF3DCD4 : z == 1 ? 0xFFF5EBD2 : 0xFFE6EFDA, 12 * u);
+            text(c, World.ZONE_NAMES[z], x + 16 * u, y + 30 * u, 21 * u, dark, true, Paint.Align.LEFT);
+            text(c, about[z] + "  ·  " + cnt[z] + (cnt[z] == 1 ? " Gebäude, " : " Gebäude, ") + sold[z] + " Soldaten", x + 220 * u, y + 30 * u, 15 * u, 0xFF6D5A44, false, Paint.Align.LEFT);
+            int f = w.milFill(me)[z], pr = w.milPref(me)[z];
+            float fw = (in - 32 * u - 4 * gap) / 5;
+            for (int k = 0; k < 5; k++) {
+                final int kk = k;
+                button(c, x + 16 * u + k * (fw + gap), y + 46 * u, fw, bh, World.FILL_NAMES[k], f == k ? 0xFF1565C0 : 0xFFA8957A, true,
+                        () -> host.exec(new int[]{World.C_MILZONE, me, zz, kk | (w.milPref(me)[zz] << 4)}));
+            }
+            float pw = (in - 32 * u - 2 * gap) / 3;
+            for (int k = 0; k < 3; k++) {
+                final int kk = k;
+                button(c, x + 16 * u + k * (pw + gap), y + 46 * u + bh + gap, pw, bh, World.PREF_NAMES[k], pr == k ? 0xFF8E3B2A : 0xFFA8957A, true,
+                        () -> host.exec(new int[]{World.C_MILZONE, me, zz, w.milFill(me)[zz] | (kk << 4)}));
+            }
+            y += 150 * u + 12 * u;
+        }
+        wrap(c, "min = 1 Soldat.  stark: schwache werden sofort gegen stärkere aus dem Hauptquartier getauscht.  schwach: starke gehen zurück (für Angriffe frei).",
+                x, y, in, 14 * u, 0xFF6D5A44);
     }
 
     /** Missions-Auswahl */

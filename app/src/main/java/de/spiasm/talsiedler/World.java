@@ -226,6 +226,8 @@ public class World implements Serializable {
     float shipT;
     /** Mission (0 = freies Spiel, sonst Nummer + 1) und ob sie geschafft ist */
     public int mission;
+    /** Liegeplätze wurden mit der Regel „größtes Gewässer“ neu gesucht */
+    boolean docksFixed = true;
     /** Esel im Stall (je Spieler) */
     public int donkeys0, donkeys1;
     /** fliegende Steine (nur fürs Bild): von, nach, Startzeit, Treffer */
@@ -248,6 +250,8 @@ public class World implements Serializable {
         public float time;
         /** -1 = für alle */
         public int player;
+        /** Angriff auf diesen Spieler: Alarmglocke */
+        public boolean alarm;
     }
 
     public static class Building implements Serializable {
@@ -259,11 +263,15 @@ public class World implements Serializable {
         public boolean prio;
         /** Militär: gewünschte Soldatenzahl (0 = voll besetzen) und Wahl 0 = gemischt, 1 = starke, 2 = schwache */
         public int solWant, solPref;
+        /** Militär: Bereich 0 = Landesinneres, 1 = zur Grenze, 2 = neben Feind; Späherhütte: Zeit bis zum nächsten Pfeil */
+        public int zone;
+        public float arrowT;
         /** Hafen/Werft: Liegeplatz im Wasser (+1, 0 = noch nicht gesucht); Werft: Fortschritt am Schiff */
         public int dockP1, shipProg;
         /** Hafen: per Expedition gegründet; was die Insel braucht / was der Heimathafen bestellt */
         public boolean expo;
         public int[] hNeed, hPull;
+
         /** Hafen: Expedition wird vorbereitet (bestellt Bretter, Steine und ein Schiff) */
         public boolean expoOrder;
         /** Wirtshaus: feiert bis zu dieser Spielzeit; Markt: Tausch (Ware + 1, 0 = aus) */
@@ -658,9 +666,81 @@ public class World implements Serializable {
     }
 
     /** wie viele Soldaten in dieses Militärgebäude sollen */
-    public static int wantSol(Building b) {
+    public static final String[] ZONE_NAMES = {"Landesinneres", "Zur Grenze", "Neben Feind"};
+    public static final String[] FILL_NAMES = {"min", "25 %", "50 %", "75 %", "100 %"};
+    public static final String[] PREF_NAMES = {"gemischt", "stark", "schwach"};
+    /** Militär-Einstellungen je Spieler: Füllung (0 = min … 4 = 100 %) und Wahl (0 gemischt, 1 stark, 2 schwach) je Bereich */
+    public int[] milFill0, milPref0, milFill1, milPref1;
+    float zoneT;
+
+    public int[] milFill(int pl) {
+        if (pl == 0) {
+            if (milFill0 == null) milFill0 = new int[]{2, 4, 4};
+            return milFill0;
+        }
+        if (milFill1 == null) milFill1 = new int[]{4, 4, 4};
+        return milFill1;
+    }
+
+    public int[] milPref(int pl) {
+        if (pl == 0) {
+            if (milPref0 == null) milPref0 = new int[]{0, 0, 1};
+            return milPref0;
+        }
+        if (milPref1 == null) milPref1 = new int[]{0, 0, 0};
+        return milPref1;
+    }
+
+    public int wantSol(Building b) {
         int cap = B_CAP[b.type];
-        return b.solWant <= 0 ? cap : Math.min(cap, b.solWant);
+        int f = milFill(b.player)[Math.max(0, Math.min(2, b.zone))];
+        if (f <= 0) return 1;
+        return Math.max(1, Math.min(cap, (int) Math.ceil(cap * f / 4.0)));
+    }
+
+    public int prefOf(Building b) {
+        return milPref(b.player)[Math.max(0, Math.min(2, b.zone))];
+    }
+
+    /** Bereich eines Militärgebäudes: Feind in der Nähe? Grenze in der Nähe? */
+    int zoneFor(Building b) {
+        int r = B_RADIUS[b.type];
+        boolean edge = false;
+        for (int m : around(b.node, r + 4)) {
+            int o = owner[m];
+            if (o != 0 && o != b.player + 1) return 2;
+            if (o == 0 && dist(m, b.node) <= r + 2) edge = true;
+        }
+        for (Building t : buildings.values())
+            if (t.player != b.player && (isMilitary(t.type) || isHq(t)) && dist(t.node, b.node) <= r + 9) return 2;
+        return edge ? 1 : 0;
+    }
+
+    /** greift gerade ein feindlicher Soldat dieses Gebäude an? */
+    boolean beingAttacked(Building b) {
+        for (Settler x : settlers.values()) if (x.job == J_SOLDIER && x.atk == b.id && x.player != b.player && x.state != A_DEAD) return true;
+        return false;
+    }
+
+    /** Soldaten nach Bereichs-Einstellung austauschen: alle auf einmal */
+    private void swapSoldiers(Building b, int pl, ArrayList<Settler> inside, int pref) {
+        if (pref == 0 || inside.isEmpty()) return;
+        int[] r = ranks(pl).clone();
+        inside.sort((x, y) -> pref == 1 ? x.rank - y.rank : y.rank - x.rank);
+        int keep = combat() ? 2 : 0, avail = soldiers(pl) - keep;
+        for (Settler x : inside) {
+            if (avail <= 0) break;
+            int best = -1;
+            if (pref == 1) {
+                for (int k = 4; k > x.rank; k--) if (r[k] > 0) { best = k; break; }
+            } else {
+                for (int k = 0; k < x.rank; k++) if (r[k] > 0) { best = k; break; }
+            }
+            if (best < 0) break;
+            r[best]--;
+            avail--;
+            sendSoldierHome(b, x);
+        }
     }
 
     /** bester (strong) bzw. schwächster Rang im Hauptquartier, -1 = keiner */
@@ -733,7 +813,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19, C_MILZONE = 20;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -808,6 +888,15 @@ public class World implements Serializable {
                 sh.state = SH_IDLE;
                 return true;
             }
+            case C_MILZONE: {
+                int z = c[2], v = c[3];
+                if (z < 0 || z > 2) return false;
+                int f = v & 0xF, pr = (v >> 4) & 0xF;
+                if (f > 4 || pr > 2) return false;
+                milFill(pl)[z] = f;
+                milPref(pl)[z] = pr;
+                return true;
+            }
             case C_MILSET: {
                 Building b = buildings.get(c[2]);
                 if (b == null || b.player != pl || !isMilitary(b.type)) return false;
@@ -849,6 +938,7 @@ public class World implements Serializable {
         if (boats != null) for (Boat bt : boats) h = h * 31 + bt.id + bt.node * 3 + bt.user;
         if (ships != null) for (Ship sh : ships) h = h * 31 + sh.id + sh.node * 3 + sh.state * 7 + sh.load() * 11;
         h = h * 31 + donkeys0 * 7 + donkeys1;
+        for (int z = 0; z < 3; z++) h = h * 31 + milFill(0)[z] * 3 + milPref(0)[z];
         return h;
     }
 
@@ -1784,6 +1874,9 @@ public class World implements Serializable {
         return false;
     }
 
+    /** bei einer Eroberung: umstrittenes Land bekommt, wessen Gebäude näher ist (gerade Grenzen) */
+    private transient boolean nearestRule;
+
     public void recomputeTerritory() {
         java.util.Arrays.fill(owned, false);
         if (owner == null) owner = new byte[N];
@@ -1814,6 +1907,7 @@ public class World implements Serializable {
                 if (c0 && c1) {
                     if (bd[0][n] <= 1) best = 0;
                     else if (bd[1][n] <= 1) best = 1;
+                    else if (nearestRule && bd[0][n] != bd[1][n]) best = bd[0][n] < bd[1][n] ? 0 : 1;
                     else if (prev[n] == 1) best = 0;
                     else if (prev[n] == 2) best = 1;
                     else best = bd[0][n] <= bd[1][n] ? 0 : 1;
@@ -1903,6 +1997,10 @@ public class World implements Serializable {
             if (b.hPull != null && b.hPull.length < NWARES) b.hPull = java.util.Arrays.copyOf(b.hPull, NWARES);
         }
         if (ships != null) for (Ship sh : ships) if (sh.cargo.length < NWARES) sh.cargo = java.util.Arrays.copyOf(sh.cargo, NWARES);
+        if (!docksFixed) {
+            docksFixed = true;
+            for (Building b : buildings.values()) if (b.type == B_HARBOR || b.type == B_SHIPYARD) b.dockP1 = 0;
+        }
         if (producedTotal.length < NWARES) producedTotal = java.util.Arrays.copyOf(producedTotal, NWARES);
         if (!toolsGiven) {
             // alter Spielstand: neue Felder stehen auf 0 statt -1
@@ -2478,11 +2576,15 @@ public class World implements Serializable {
 
     /** Wasserpunkt für einen Hafen an Knoten n: nahe, an einem großen Gewässer (Meer). -1 = keiner */
     int dockFor(int n) {
-        int best = -1, bd = 99;
+        // mehrere Gewässer in der Nähe: immer das größte (das Meer), nicht den kleinen See
+        int best = -1, bd = 99, bs = 0;
         for (int m : around(n, 4)) {
-            if (terrain[m] != T_WATER || lakeSize(lakeOf(m)) < 60) continue;
+            if (terrain[m] != T_WATER) continue;
+            int sz = lakeSize(lakeOf(m));
+            if (sz < 60) continue;
             int d = dist(m, n);
-            if (d < bd || d == bd && m < best) {
+            if (sz > bs || sz == bs && (d < bd || d == bd && m < best)) {
+                bs = sz;
                 bd = d;
                 best = m;
             }
@@ -2613,6 +2715,23 @@ public class World implements Serializable {
                         if (sh.state == SH_SAIL) break;
                     }
             }
+            // Schiff auf einem Gewässer ohne eigenen Hafen (z. B. kleiner See): ins Meer zum Heimathafen bringen
+            Building home = main != null ? main : isl.isEmpty() ? null : isl.get(0);
+            if (home != null && dockOf(home) >= 0)
+                for (Ship sh : ships) {
+                    if (sh.player != pl || sh.state != SH_IDLE && sh.state != SH_YARD) continue;
+                    int lk = lakeOf(sh.node);
+                    boolean ok = false;
+                    for (Building h : buildings.values())
+                        if (h.player == pl && h.type == B_HARBOR && h.done && dockOf(h) >= 0 && lakeOf(dockOf(h)) == lk) ok = true;
+                    if (ok) continue;
+                    sh.node = dockOf(home);
+                    sh.at = home.id;
+                    sh.state = SH_IDLE;
+                    sh.path = null;
+                    sh.next = -1;
+                    msg("Ein Schiff war im falschen Gewässer – es liegt jetzt im Hafen am Meer.", home.node, pl);
+                }
             for (Ship sh : ships) {
                 if (sh.player != pl) continue;
                 if (sh.state == SH_SAIL && sh.load() == 0) {
@@ -3223,7 +3342,8 @@ public class World implements Serializable {
         }
         if (sent == 0) return false;
         msg("Angriff! " + sent + (sent == 1 ? " Soldat zieht" : " Soldaten ziehen") + " gegen " + (isHq(t) ? "das Hauptquartier" : "die " + B_NAMES[t.type]) + " von " + P_NAMES[t.player], t.node, pl);
-        msg("Achtung! Spieler " + P_NAMES[pl] + " greift deine " + (isHq(t) ? "Hauptquartier" : B_NAMES[t.type]) + " an!", t.node, t.player);
+        msg("Achtung! Spieler " + P_NAMES[pl] + " greift dein" + (isHq(t) ? " Hauptquartier" : "e " + B_NAMES[t.type]) + " an!", t.node, t.player);
+        if (!msgs.isEmpty()) msgs.get(msgs.size() - 1).alarm = true;
         ev(E_HORN, t.node);
         return true;
     }
@@ -3480,7 +3600,9 @@ public class World implements Serializable {
         msg("Du hast die " + B_NAMES[t.type] + " von " + P_NAMES[old] + " erobert!", t.node, s.player);
         msg("Deine " + B_NAMES[t.type] + " wurde von " + P_NAMES[s.player] + " erobert!", t.node, old);
         ev(E_LAND, t.node);
+        nearestRule = true;
         recomputeTerritory();
+        nearestRule = false;
         enforceBorders();
     }
 
@@ -3599,33 +3721,25 @@ public class World implements Serializable {
                     Settler x = settlers.get(sl.get(i));
                     if (x == null || x.player != pl || x.state == A_DEAD) sl.remove(i);
                 }
-                int want = wantSol(b);
+                int want = wantSol(b), pref = prefOf(b);
                 // wer drin ist (nicht unterwegs oder beim Angriff)
-                Settler weak = null, strong = null;
-                int in = 0;
+                ArrayList<Settler> inside = new ArrayList<>();
                 for (int id : sl) {
                     Settler x = settlers.get(id);
-                    if (x == null || x.state != S_INSIDE || x.home != b.id) continue;
-                    in++;
-                    if (weak == null || x.rank < weak.rank) weak = x;
-                    if (strong == null || x.rank > strong.rank) strong = x;
+                    if (x != null && x.state == S_INSIDE && x.home == b.id) inside.add(x);
                 }
                 if (sl.size() > want) {
-                    // zu viele: einen zurück ins Hauptquartier schicken (mindestens einer bleibt)
-                    if (in > 1) sendSoldierHome(b, b.solPref == 2 ? strong : weak);
-                    continue;
-                }
-                if (sl.size() == want && in == want && in > 0) {
-                    // Tausch: stärkere bzw. schwächere aus dem Hauptquartier holen
-                    if (b.solPref == 1) {
-                        int best = hqRank(pl, true);
-                        if (best > weak.rank) sendSoldierHome(b, weak);
-                    } else if (b.solPref == 2) {
-                        int low = hqRank(pl, false);
-                        if (low >= 0 && low < strong.rank) sendSoldierHome(b, strong);
+                    // zu viele: alle überzähligen auf einmal zurück (mindestens einer bleibt)
+                    inside.sort((x, y) -> pref == 2 ? y.rank - x.rank : x.rank - y.rank);
+                    int extra = sl.size() - want;
+                    for (Settler x : inside) {
+                        if (extra <= 0 || sol(b).size() <= 1) break;
+                        sendSoldierHome(b, x);
+                        extra--;
                     }
                     continue;
                 }
+                if (!beingAttacked(b)) swapSoldiers(b, pl, inside, pref);
                 if (sl.size() >= want) continue;
                 int keep = combat() && !sl.isEmpty() ? 2 : 0;
                 if (soldiers(pl) <= keep) {
@@ -3635,14 +3749,17 @@ public class World implements Serializable {
                 }
                 int[] p = pathFromHq(b);
                 if (p == null) { b.status = "Kein Weg zum Hauptquartier"; continue; }
-                int rk = takeSoldier(pl, b.solPref == 1);
-                Settler s = spawn(J_SOLDIER, p, pl);
-                s.rank = rk;
-                s.hp = maxHp(rk);
-                s.state = S_TO_SITE;
-                s.home = b.id;
-                sl.add(s.id);
-                if (!b.occupied) b.status = "Ein Soldat ist unterwegs";
+                // alle fehlenden auf einmal losschicken
+                while (sl.size() < want && soldiers(pl) > keep) {
+                    int rk = takeSoldier(pl, pref == 1);
+                    Settler s = spawn(J_SOLDIER, p, pl);
+                    s.rank = rk;
+                    s.hp = maxHp(rk);
+                    s.state = S_TO_SITE;
+                    s.home = b.id;
+                    sl.add(s.id);
+                }
+                if (!b.occupied) b.status = "Soldaten sind unterwegs";
             } else if (b.done && b.worker < 0) {
                 int job = jobFor(b.type);
                 if (job < 0) continue;
@@ -3869,6 +3986,12 @@ public class World implements Serializable {
                 }
             }
         }
+        zoneT += dt;
+        if (zoneT >= 3f) {
+            zoneT = 0;
+            for (Building b : buildings.values()) if (isMilitary(b.type) && b.done) b.zone = zoneFor(b);
+        }
+        if (players > 1) archers(dt);
         shipT += dt;
         if (shipT >= 2f) {
             shipT = 0;
@@ -4532,6 +4655,40 @@ public class World implements Serializable {
             case J_FARMER: return s.aux == 1 ? 4f : 3f;
             case J_SCOUT: return 2f;
             default: return 5f;
+        }
+    }
+
+    /** Bogenschütze auf der Späherhütte: beschießt feindliche Soldaten in der Nähe */
+    private void archers(float dt) {
+        for (Building h : buildings.values()) {
+            if (h.type != B_SCOUT || !h.done) continue;
+            h.arrowT -= dt;
+            if (h.arrowT > 0) continue;
+            h.arrowT = 0;
+            Settler tg = null;
+            int bd = 99;
+            for (Settler x : settlers.values()) {
+                if (x.job != J_SOLDIER || x.player == h.player || x.state == A_DEAD || x.state == S_INSIDE || !x.visible) continue;
+                int d = dist(x.node, h.node);
+                if (d > 6) continue;
+                if (d < bd || d == bd && x.id < tg.id) {
+                    bd = d;
+                    tg = x;
+                }
+            }
+            if (tg == null) continue;
+            h.arrowT = 2.5f;
+            boolean hit = rng.nextFloat() < 0.6f;
+            if (shots == null) shots = new ArrayList<>();
+            shots.add(new float[]{h.node, tg.node, time, hit ? 1 : 0, 1});
+            ev(E_BOW, h.node);
+            if (hit) {
+                tg.hp--;
+                if (tg.hp <= 0) {
+                    kill(tg);
+                    msg("Dein Bogenschütze hat einen Angreifer getroffen – er fällt!", tg.node, h.player);
+                }
+            }
         }
     }
 

@@ -10,7 +10,7 @@ public final class Synth {
     public static final int S_CHOP = 1, S_CLINK = 2, S_DIG = 3, S_HAMMER = 4, S_SAW = 5, S_TREEFALL = 6, S_DONE = 7,
             S_LAND = 8, S_DROP = 9, S_PAVE = 10, S_CLICK = 11, S_PLACE = 12, S_ERROR = 13,
             S_BIRD1 = 14, S_BIRD2 = 15, S_BIRD3 = 16, S_WIND = 17, S_WATER = 18, S_MSG = 19,
-            S_SPLASH = 20, S_BOW = 21, S_SWISH = 22, S_OINK = 23, S_SOB = 24, S_CLASH = 25, S_DIE = 26, S_HORN = 27, S_FIRE = 28, COUNT = 29;
+            S_SPLASH = 20, S_BOW = 21, S_SWISH = 22, S_OINK = 23, S_SOB = 24, S_CLASH = 25, S_DIE = 26, S_HORN = 27, S_FIRE = 28, S_ALARM = 29, COUNT = 30;
 
     private Synth() {
     }
@@ -382,6 +382,19 @@ public final class Synth {
                 for (int i = 0; i < th.length; i++) th[i] *= (float) Math.exp(-i / (float) RATE * 25) * 3f;
                 add(a, th, (int) (0.5f * RATE), 1f);
                 lowpass(a, 0.5f);
+                break;
+            }
+            case S_ALARM: { // Alarmglocke: dreimal hell geläutet, gut hörbar auf dem Tablet
+                a = buf(1.8f);
+                for (int k = 0; k < 3; k++) {
+                    float t0 = k * 0.42f, f = k == 1 ? 1046.5f : 1318.5f;
+                    for (int i = (int) (t0 * RATE); i < a.length; i++) {
+                        float t = i / (float) RATE - t0;
+                        float e = Math.min(1, t / 0.004f) * (float) Math.exp(-t * 3.2f);
+                        a[i] += ((float) Math.sin(2 * Math.PI * f * t) * 0.6f + (float) Math.sin(2 * Math.PI * f * 2.76f * t) * 0.25f
+                                + (float) Math.sin(2 * Math.PI * f * 0.5f * t) * 0.2f) * e * 0.42f;
+                    }
+                }
                 break;
             }
             case S_HORN: { // tiefes Kriegshorn

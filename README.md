@@ -80,3 +80,14 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Kapelle: je Kapelle mehr Siedler und 10 Plätze mehr für freie Siedler
 - Mehr Einwohner: je Hauptquartier, Lagerhaus, Hafen und Kapelle alle 20 Sekunden ein Siedler
 - Jahreszeiten (je 8 Minuten): im Winter Schnee, Felder und Bäume wachsen nicht, Fischer fangen langsamer
+
+## Update 20 – nach dem ersten Kampf
+- Militär-Fenster (Menü → Militär): 3 Bereiche Landesinneres / zur Grenze / neben Feind, je Füllung min–100 % und gemischt / stark / schwach
+- Austausch und Auffüllen aller Soldaten auf einmal
+- Schild über jedem Wachgebäude: Soldaten drin / sollen rein, Punkte in Rangfarbe
+- Gerade Grenzen nach einer Eroberung (das nähere Gebäude bekommt das Land)
+- Alarmglocke, wenn du angegriffen wirst
+- Häfen nehmen immer das größte Gewässer; Schiffe in kleinen Seen werden ins Meer gebracht
+- Bogenschütze auf der Späherhütte beschießt Angreifer im Umkreis von 6 Schritten
+- Angreifer marschieren versetzt nebeneinander
+- Neues App-Icon

@@ -412,6 +412,7 @@ public class Renderer {
             for (World.Settler s : rows[y]) settler(c, w, s, t);
         }
         shots(c, w);
+        milLabels(c, w);
         if (showUtil) {
             for (World.Building b : w.buildings.values()) {
                 int by = b.node / World.W;
@@ -1989,6 +1990,39 @@ public class Renderer {
         }
     }
 
+    /** Schild über Wachgebäuden: Soldaten drin / sollen rein, darunter Punkte in Rangfarbe */
+    void milLabels(Canvas c, World w) {
+        if (zoom < 0.9f) return;
+        boolean[] ex = w.exploredOf(me);
+        for (World.Building b : w.buildings.values()) {
+            if (!World.isMilitary(b.type) || !b.done || !ex[b.node]) continue;
+            boolean mine = b.player == me;
+            int[] rk = w.insideRanks(b);
+            int in = 0;
+            for (int k : rk) in += k;
+            String txt = mine ? in + "/" + w.wantSol(b) : String.valueOf(in);
+            float x = nx(b.node), y = ny(w, b.node) + (Art.BOX[b.type] != null ? Art.BOX[b.type][1] : -40) - 6;
+            p.setTextSize(9f);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setFakeBoldText(true);
+            float tw = p.measureText(txt) + 8;
+            float dw = Math.max(tw, in * 4.2f + 6);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(mine ? 0xD0302318 : 0xD08E2A20);
+            rf.set(x - dw / 2, y - 10, x + dw / 2, y + 6);
+            c.drawRoundRect(rf, 3, 3, p);
+            p.setColor(in < (mine ? w.wantSol(b) : 1) ? 0xFFFFB74D : 0xFFFFFFFF);
+            c.drawText(txt, x, y - 2, p);
+            float dx = x - (in - 1) * 2.1f;
+            for (int k = 0, i = 0; k < 5; k++)
+                for (int j = 0; j < rk[k]; j++, i++) {
+                    p.setColor(RANK_COL[k]);
+                    c.drawCircle(dx + i * 4.2f, y + 2.6f, 1.5f, p);
+                }
+            p.setFakeBoldText(false);
+        }
+    }
+
     /** Wurfbahn eines Katapultsteins */
     void shots(Canvas c, World w) {
         if (w.shots == null) return;
@@ -2000,6 +2034,25 @@ public class Renderer {
                 continue;
             }
             int a = (int) sh[0], b = (int) sh[1];
+            if (sh.length > 4 && sh[4] == 1) {
+                // Pfeil vom Späherturm
+                float ff = (w.time - sh[2]) / 0.6f;
+                if (ff > 1f) {
+                    w.shots.remove(i);
+                    continue;
+                }
+                float ax2 = nx(a), ay2 = ny(w, a) - 40, bx2 = nx(b), by2 = ny(w, b) - 8;
+                float px = ax2 + (bx2 - ax2) * ff, py = ay2 + (by2 - ay2) * ff - (float) Math.sin(ff * Math.PI) * 18;
+                float qx = ax2 + (bx2 - ax2) * Math.max(0, ff - 0.08f), qy = ay2 + (by2 - ay2) * Math.max(0, ff - 0.08f) - (float) Math.sin(Math.max(0, ff - 0.08f) * Math.PI) * 18;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.1f);
+                p.setColor(0xFF4A3020);
+                c.drawLine(qx, qy, px, py, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFDDDDDD);
+                c.drawCircle(px, py, 0.9f, p);
+                continue;
+            }
             float ax = nx(a) + 18, ay = ny(w, a) - 28, bx = nx(b), by = ny(w, b) - 14;
             if (f <= 1f) {
                 float px = ax + (bx - ax) * f, py = ay + (by - ay) * f - (float) Math.sin(f * Math.PI) * 90;
@@ -2033,6 +2086,16 @@ public class Renderer {
         if (s.donkey) {
             donkey(c, x, y, face, walk ? t * 9 + s.id : 0, s.carry != null ? s.carry.type : -1);
             return;
+        }
+        if (s.job == World.J_SOLDIER && s.atk != 0 && walk) {
+            // Angreifer marschieren versetzt nebeneinander, damit man den ganzen Trupp sieht
+            float ddx = nx(s.next) - nx(s.node), ddy = ny(w, s.next) - ny(w, s.node);
+            float len = (float) Math.sqrt(ddx * ddx + ddy * ddy);
+            if (len > 0.1f) {
+                float k = (((s.id * 7) % 5) - 2) * 6f;
+                x += -ddy / len * k;
+                y += ddx / len * k * 0.7f;
+            }
         }
         float legs = walk ? (float) Math.sin((s.prog + s.id * 0.37f) * Math.PI * 2) : 0;
         int shirt = SHIRT[s.job];

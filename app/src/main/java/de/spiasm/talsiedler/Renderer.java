@@ -134,7 +134,7 @@ public class Renderer {
         switch (t) {
             case World.T_WATER: return shade(0xFF2F6DA8, 0.95f + h01(key, 2) * 0.08f);
             case World.T_MOUNTAIN:
-                if (h >= 8) return shade(0xFFE8ECEF, v);
+                if (h >= 8 || snow && h >= 4) return shade(0xFFE8ECEF, v);
                 if (w.mapType == World.MT_ETNA) return shade(mix(0xFF4A3E38, 0xFF6A5A50, h01(key, 3)), v);
                 if (w.mapType == World.MT_DOLOMITES) return shade(mix(0xFFB0A89A, 0xFFC8BFB0, h01(key, 3)), v);
                 return shade(mix(0xFF8C7A62, 0xFF9E9488, h01(key, 3)), v);
@@ -143,6 +143,7 @@ public class Renderer {
                 return shade(0xFFD9C48A, v);
             case World.T_LAVA: return shade(mix(0xFFC2361A, 0xFFE8741E, h01(key, 3)), 0.9f + h01(key, 4) * 0.2f);
             default:
+                if (snow) return shade(mix(0xFFE8EEF2, 0xFFD6E2E8, h01(key, 3)), v);
                 if (w.mapType == World.MT_SAHARA) return shade(mix(0xFF7DA845, 0xFF96B850, h01(key, 3)), v);
                 if (w.mapType == World.MT_ETNA) return shade(mix(0xFF6A9A40, 0xFF7E9A48, h01(key, 3)), v);
                 return shade(mix(0xFF6FA845, 0xFF83B34E, h01(key, 3)), v);
@@ -242,7 +243,15 @@ public class Renderer {
         return b;
     }
 
+    /** Winter: Schnee auf Wiesen (nicht in der Sahara) */
+    private boolean snow;
+
     private void drawTerrain(Canvas c, World w) {
+        boolean sn = w.winter() && w.mapType != World.MT_SAHARA;
+        if (sn != snow) {
+            snow = sn;
+            buildTerrain(w);
+        }
         int ntx = (int) Math.ceil(worldW() / TILE), nty = (int) Math.ceil(worldH() / TILE);
         int tx0 = Math.max(0, (int) Math.floor(camX / TILE)), tx1 = Math.min(ntx - 1, (int) Math.floor((camX + viewW / zoom) / TILE));
         int ty0 = Math.max(0, (int) Math.floor(camY / TILE)), ty1 = Math.min(nty - 1, (int) Math.floor((camY + viewH / zoom) / TILE));
@@ -402,6 +411,7 @@ public class Renderer {
                 }
             for (World.Settler s : rows[y]) settler(c, w, s, t);
         }
+        shots(c, w);
         if (showUtil) {
             for (World.Building b : w.buildings.values()) {
                 int by = b.node / World.W;
@@ -935,6 +945,39 @@ public class Renderer {
             c.drawRect(-0.55f, -0.7f, 0.55f, 2.2f, p);
             p.setColor(0xFFC9A227);
             c.drawCircle(0, 2.6f, 0.8f, p);
+            c.restore();
+            return;
+        }
+        if (type == World.WARE_BEER) {
+            c.save();
+            c.translate(x, y);
+            c.scale(s, s);
+            p.setColor(0xFFD9A030);
+            c.drawRect(-2.8f, -2.6f, 2.2f, 3.6f, p);
+            p.setColor(0xFFFFFFFF);
+            rf.set(-3.2f, -4.2f, 2.6f, -1.8f);
+            c.drawRoundRect(rf, 1.2f, 1.2f, p);
+            p.setColor(0xFF8A6A30);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(0.9f);
+            rf.set(1.6f, -1.2f, 4.4f, 2.4f);
+            c.drawOval(rf, p);
+            p.setStyle(Paint.Style.FILL);
+            c.restore();
+            return;
+        }
+        if (type == World.WARE_COIN) {
+            c.save();
+            c.translate(x, y);
+            c.scale(s, s);
+            p.setColor(0xFFB8902A);
+            c.drawCircle(0.4f, 0.4f, 3.6f, p);
+            p.setColor(0xFFF2D060);
+            c.drawCircle(0, 0, 3.4f, p);
+            p.setColor(0xFFD4AC3A);
+            c.drawCircle(0, 0, 2.2f, p);
+            p.setColor(0xFFF8E080);
+            c.drawRect(-0.5f, -1.6f, 0.5f, 1.6f, p);
             c.restore();
             return;
         }
@@ -1700,7 +1743,7 @@ public class Renderer {
 
     private static final int[] SHIRT = {0xFFD84315, 0xFFF9A825, 0xFF6D4C41, 0xFF2E7D32, 0xFF757575, 0xFFAD7A3D, 0xFF1E5BC6,
             0xFF3C7AA8, 0xFF4E6B2E, 0xFF5C8DB5, 0xFFC9A227, 0xFFE0E0E0, 0xFFF0F0F0, 0xFFC27BA0, 0xFF9E2B2B, 0xFF4E4E4E, 0xFF795548,
-            0xFF37474F, 0xFF00897B, 0xFF8E6A3A, 0xFF5D4037};
+            0xFF37474F, 0xFF00897B, 0xFF8E6A3A, 0xFF5D4037, 0xFF6D4C41, 0xFFB8862E, 0xFF8E3B2A, 0xFF7A8A3A, 0xFFC9A227, 0xFF1565C0};
     private static final float[][] BUILD_SPOTS = {{-13, 1}, {13, 0}, {-2, 7}, {9, 5}};
 
     private static float frac(float v) {
@@ -1900,6 +1943,84 @@ public class Renderer {
         }
     }
 
+    /** Esel (hilft als zweiter Träger) mit Last auf dem Rücken */
+    void donkey(Canvas c, float x, float y, int face, float ph, int load) {
+        c.save();
+        c.translate(x, y);
+        c.scale(face * 0.9f, 0.9f);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x40000000);
+        rf.set(-6, -0.6f, 6, 1.4f);
+        c.drawOval(rf, p);
+        float sw = (float) Math.sin(ph) * 1.2f;
+        p.setColor(0xFF6E6660);
+        p.setStrokeWidth(0.9f);
+        c.drawLine(-3.6f, -3, -3.6f + sw, 0.3f, p);
+        c.drawLine(-1.8f, -3, -1.8f - sw, 0.3f, p);
+        c.drawLine(2.2f, -3, 2.2f - sw, 0.3f, p);
+        c.drawLine(3.6f, -3, 3.6f + sw, 0.3f, p);
+        p.setColor(0xFF8E857C);
+        rf.set(-5, -7, 5, -2);
+        c.drawOval(rf, p);
+        p.setColor(0xFFB7AEA4);
+        rf.set(-4, -4, 4, -2);
+        c.drawOval(rf, p);
+        p.setColor(0xFF8E857C);
+        p.setStrokeWidth(1.8f);
+        c.drawLine(4, -5.6f, 6, -9, p);
+        rf.set(4.6f, -11, 8.6f, -7.8f);
+        c.drawOval(rf, p);
+        p.setColor(0xFFB7AEA4);
+        rf.set(7, -9.6f, 9, -7.8f);
+        c.drawOval(rf, p);
+        p.setColor(0xFF7A716A);
+        p.setStrokeWidth(0.7f);
+        c.drawLine(5.2f, -10.6f, 4.6f, -14.2f, p);
+        c.drawLine(6.3f, -10.8f, 6.4f, -14.4f, p);
+        p.setColor(0xFF1A1A1A);
+        c.drawCircle(6.8f, -9.8f, 0.4f, p);
+        // Sattel und Last
+        p.setColor(0xFF8E3B2A);
+        c.drawRect(-2.6f, -7.6f, 2.6f, -6.2f, p);
+        c.restore();
+        if (load >= 0) {
+            ware(c, load, x - face * 0.5f, y - 9.5f, 0.75f);
+            ware(c, load, x + face * 2.5f, y - 9f, 0.6f);
+        }
+    }
+
+    /** Wurfbahn eines Katapultsteins */
+    void shots(Canvas c, World w) {
+        if (w.shots == null) return;
+        for (int i = w.shots.size() - 1; i >= 0; i--) {
+            float[] sh = w.shots.get(i);
+            float f = (w.time - sh[2]) / 1.4f;
+            if (f > 1.3f || f < 0) {
+                w.shots.remove(i);
+                continue;
+            }
+            int a = (int) sh[0], b = (int) sh[1];
+            float ax = nx(a) + 18, ay = ny(w, a) - 28, bx = nx(b), by = ny(w, b) - 14;
+            if (f <= 1f) {
+                float px = ax + (bx - ax) * f, py = ay + (by - ay) * f - (float) Math.sin(f * Math.PI) * 90;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0x50000000);
+                c.drawCircle(ax + (bx - ax) * f, ay + 20 + (by - ay) * f, 2.4f, p);
+                p.setColor(0xFF8E8A82);
+                c.drawCircle(px, py, 3f, p);
+                p.setColor(0xFFB4B0A8);
+                c.drawCircle(px - 0.8f, py - 0.8f, 1.4f, p);
+            } else if (sh[3] > 0) {
+                float k = (f - 1f) / 0.3f;
+                p.setColor(((int) ((1 - k) * 200) << 24) | 0x9E9A90);
+                for (int q = 0; q < 6; q++) {
+                    double an = q * Math.PI / 3;
+                    c.drawCircle(bx + (float) Math.cos(an) * 10 * k, by - 4 + (float) Math.sin(an) * 6 * k, 2.2f, p);
+                }
+            }
+        }
+    }
+
     void settler(Canvas c, World w, World.Settler s, float t) {
         float x = nx(s.node), y = ny(w, s.node);
         boolean walk = s.next >= 0;
@@ -1909,6 +2030,10 @@ public class Renderer {
         }
         if (!w.exploredOf(me)[s.node]) return;
         int face = walk ? (nx(s.next) < nx(s.node) ? -1 : 1) : ((s.id & 1) == 0 ? 1 : -1);
+        if (s.donkey) {
+            donkey(c, x, y, face, walk ? t * 9 + s.id : 0, s.carry != null ? s.carry.type : -1);
+            return;
+        }
         float legs = walk ? (float) Math.sin((s.prog + s.id * 0.37f) * Math.PI * 2) : 0;
         int shirt = SHIRT[s.job];
         if (s.helper) shirt = 0xFFEF6C00;

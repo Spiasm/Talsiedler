@@ -701,7 +701,7 @@ public class Hud {
                 y = wrap(c, "Fortschritt: " + Math.round(b.progress() * 100) + " %", x, y, in, 18 * u, dark);
             } else if (World.isHq(b)) {
                 y = wrap(c, "Lager: " + b.stock[0] + " Stämme, " + b.stock[1] + " Bretter, " + b.stock[2] + " Steine", x, y, in, 18 * u, dark);
-                y = wrap(c, "Freie Siedler: " + w.pool(me) + " von " + World.POOL_MAX + " (alle 20 Sekunden kommt einer dazu)", x, y, in, 18 * u, dark);
+                y = wrap(c, "Freie Siedler: " + w.pool(me) + " von " + w.poolMax(me) + " (alle 20 Sekunden kommen " + w.newSettlers(me) + " dazu: je Lager, Hafen und Kapelle einer)", x, y, in, 18 * u, dark);
                 y = wrap(c, "Soldaten: " + w.soldiers(me) + (w.combat() ? " (2 bleiben immer als Wache hier)" : ""), x, y, in, 18 * u, dark);
                 y = rankRow(c, w.ranks(me), x, y + 4 * u, in);
                 y = wrap(c, "Neue Soldaten: je 1 Schwert + 1 Schild + 1 freier Siedler (macht der Waffenschmied).", x, y, in, 16 * u, 0xFF5D4037);
@@ -740,6 +740,7 @@ public class Hud {
                     for (int t2 = 0; t2 < World.NWARES; t2++) sum += b.stock[t2];
                     y = wrap(c, "Hier gelagert: " + sum + " Waren. Waren, die gerade niemand braucht, kommen ins nächste Lager.", x, y, in, 18 * u, dark);
                 }
+                if (b.done) y = villageInfo(c, b, x, y, in);
                 if (b.type == World.B_SHIPYARD)
                     y = wrap(c, "Schiff in Arbeit: " + b.shipProg + " von " + World.SHIP_BOARDS + " Brettern verbaut.  Schiffe: " + w.shipCount(me), x, y, in, 17 * u, dark);
                 if (b.type == World.B_HARBOR) y = harborInfo(c, b, x, y, in);
@@ -900,9 +901,9 @@ public class Hud {
                     : "Tipp: Erst einen Geologen schicken, damit du weißt, was im Berg steckt.", x, y + 18 * u, in, 16 * u, 0xFF5D4037);
             size = 4;
         } else {
-            String[] tabs = {"Holz", "Nahrung", "Metall", "Militär", "See"};
-            float tw = (in - 24 * u) / 5;
-            for (int k = 0; k < 5; k++) {
+            String[] tabs = {"Holz", "Essen", "Metall", "Militär", "See", "Dorf"};
+            float tw = (in - 30 * u) / 6;
+            for (int k = 0; k < 6; k++) {
                 final int kk = k;
                 float tx = x + k * (tw + 6 * u);
                 RectF tr = rect(tx, y, tx + tw, y + 40 * u);
@@ -913,9 +914,10 @@ public class Hud {
             y += 46 * u;
             types = buildTab == 0 ? new int[]{World.B_WOOD, World.B_QUARRY, World.B_FOREST, World.B_SAW, World.B_STORE, World.B_SCOUT}
                     : buildTab == 1 ? new int[]{World.B_FISH, World.B_HUNT, World.B_WELL, World.B_FARM, World.B_MILL, World.B_BAKERY, World.B_PIGS, World.B_BUTCHER}
-                    : buildTab == 2 ? new int[]{World.B_SMELTER, World.B_TOOLS, World.B_ARMORY}
-                    : buildTab == 3 ? new int[]{World.B_GUARD, World.B_TOWER, World.B_FORT}
-                    : new int[]{World.B_HARBOR, World.B_SHIPYARD};
+                    : buildTab == 2 ? new int[]{World.B_SMELTER, World.B_TOOLS, World.B_ARMORY, World.B_MINT}
+                    : buildTab == 3 ? new int[]{World.B_GUARD, World.B_TOWER, World.B_FORT, World.B_CATAPULT}
+                    : buildTab == 4 ? new int[]{World.B_HARBOR, World.B_SHIPYARD}
+                    : new int[]{World.B_BREWERY, World.B_INN, World.B_DONKEY, World.B_MARKET, World.B_CHAPEL};
             if (buildTab == 4 && size > 0)
                 wrap(c, "Hafen und Werft nur direkt an der Küste eines Meeres. Die Werft baut aus 6 Brettern ein Schiff. Schiffe bringen Waren und Siedler zu deinen Häfen auf anderen Inseln.",
                         x, y + 130 * u, in, 16 * u, 0xFF5D4037);
@@ -1140,6 +1142,72 @@ public class Hud {
     }
 
     /** kleine Helme in Rangfarbe mit Anzahl */
+    /** tauschbare Waren am Markt */
+    private static final int[] TRADE = {World.WARE_LOG, World.WARE_BOARD, World.WARE_STONE, World.WARE_FISH, World.WARE_MEAT,
+            World.WARE_BREAD, World.WARE_GRAIN, World.WARE_COAL, World.WARE_IRONORE, World.WARE_IRON, World.WARE_GOLD, World.WARE_BEER};
+
+    private int tradeNext(int curP1, int dir) {
+        int idx = -1;
+        for (int i = 0; i < TRADE.length; i++) if (TRADE[i] == curP1 - 1) idx = i;
+        idx = idx < 0 ? (dir > 0 ? 0 : TRADE.length - 1) : (idx + dir + TRADE.length) % TRADE.length;
+        return TRADE[idx] + 1;
+    }
+
+    /** Wirtshaus, Katapult, Eselzucht, Münzprägerei, Markt, Kapelle */
+    private float villageInfo(Canvas c, World.Building b, float x, float y, float in) {
+        int dark = 0xFF3B2A1A, info = 0xFF5D4037;
+        switch (b.type) {
+            case World.B_INN: {
+                int left = (int) Math.max(0, b.innUntil - w.time);
+                y = wrap(c, left > 0 ? "Die Leute feiern noch " + left + " Sekunden. Alle Betriebe im Umkreis von " + World.B_WORK_RADIUS[World.B_INN] + " Schritten arbeiten 20 % schneller."
+                        : "Gerade keine Feier. Mit Bier und Brot oder Fleisch geht's weiter.", x, y, in, 16 * u, left > 0 ? 0xFF2E7D32 : info);
+                break;
+            }
+            case World.B_CATAPULT:
+                y = wrap(c, "Wirft Steine auf feindliche Militärgebäude im Umkreis von " + World.B_WORK_RADIUS[World.B_CATAPULT]
+                        + " Schritten. Ein Treffer wirft einen Soldaten heraus. Jeder Wurf kostet einen Stein.", x, y, in, 16 * u, info);
+                break;
+            case World.B_DONKEY:
+                y = wrap(c, "Esel im Stall: " + w.donkeys(me) + ". Esel helfen auf Wegen mit viel Verkehr als zweiter Träger – dafür braucht es keinen Siedler.", x, y, in, 16 * u, info);
+                break;
+            case World.B_MINT:
+                y = wrap(c, "Münzen gehen an die Wachgebäude: Mit Münzen lernen Soldaten doppelt so schnell wie mit Gold.", x, y, in, 16 * u, info);
+                break;
+            case World.B_CHAPEL:
+                y = wrap(c, "Die Kapelle bringt alle 20 Sekunden einen Siedler mehr und Platz für 10 freie Siedler mehr.", x, y, in, 16 * u, info);
+                break;
+            case World.B_MARKET: {
+                final World.Building mb = b;
+                float bh = 44 * u, bw = 50 * u, lx = x + 122 * u;
+                String[] lbl = {"Gibt 2:", "Bekommt 1:"};
+                int[] cur = {b.tradeGiveP1, b.tradeTakeP1};
+                for (int k = 0; k < 2; k++) {
+                    final int kk = k;
+                    text(c, lbl[k], x, y + 29 * u, 16 * u, dark, true, Paint.Align.LEFT);
+                    button(c, lx, y, bw, bh, "<", 0xFF8D6E4A, true, () -> tradeSet(mb, kk, -1));
+                    text(c, cur[k] > 0 ? World.WARE_PLURAL[cur[k] - 1] : "– nichts –", lx + bw + (in - 122 * u - 2 * bw) / 2, y + 29 * u, 17 * u, dark, true, Paint.Align.CENTER);
+                    button(c, x + in - bw, y, bw, bh, ">", 0xFF8D6E4A, true, () -> tradeSet(mb, kk, 1));
+                    y += bh + 8 * u;
+                }
+                y = wrap(c, "Tauscht 2 gegen 1. Hält immer 10 der abgegebenen Ware zurück und hört bei 30 Stück der eingetauschten Ware auf.", x, y + 18 * u, in, 14 * u, info);
+                break;
+            }
+        }
+        return y;
+    }
+
+    private void tradeSet(World.Building b, int which, int dir) {
+        int g = b.tradeGiveP1, t = b.tradeTakeP1;
+        if (which == 0) {
+            g = tradeNext(g, dir);
+            if (g == t) g = tradeNext(g, dir);
+        } else {
+            t = tradeNext(t, dir);
+            if (t == g) t = tradeNext(t, dir);
+        }
+        host.exec(new int[]{World.C_TRADE, me, b.id, g | (t << 8)});
+    }
+
     /** Hafen: Lager, Schiffe und Expedition */
     private float harborInfo(Canvas c, World.Building b, float x, float y, float in) {
         int dark = 0xFF3B2A1A;
@@ -1229,6 +1297,9 @@ public class Hud {
             "15. Neues Spiel: Kartentyp (Allgäu, Alpen, Nordsee, Sahara, Dolomiten, Ätna, Karibik, Zufall) und Größe wählen. Fischer: Ist das Ufer leer, baut das Sägewerk ein Boot – damit rudert er hinaus und bringt 2 Fische. Das Boot bleibt in seinem See.",
             "16. Seefahrt: Hafen und Werft baust du an der Küste (Baumenü → „See“). Die Werft macht aus 6 Brettern ein Schiff. Hafen antippen → „Expedition vorbereiten“ (der Hafen holt sich 5 Bretter, 5 Steine und ein Schiff) → wenn die Meldung kommt: Hafen antippen → „Expedition losschicken“. Um das Schiff erscheinen Pfeile: Das Schiff fährt in die Richtung bis zur nächsten Anlegestelle und deckt dabei den Nebel auf. Dort „Hafen hier bauen“ oder weiterfahren. Der neue Hafen bekommt eigenes Land. Die Schiffe bringen dann von selbst Bretter, Steine und Essen hin und holen, was die Insel übrig hat (z. B. Gold). Siedler und Soldaten fahren mit. Auf der Karte „Karibik“ kommst du nur so auf die anderen Inseln.",
             "17. Missionen: Menü → „Missionen“. Jede Mission hat eine eigene Karte und Aufträge. Oben links siehst du, was noch fehlt. Geschaffte Missionen bekommen einen Haken.",
+            "18. Dorf (Baumenü → „Dorf“): Brauerei macht aus Getreide und Wasser Bier. Das Wirtshaus braucht Bier und Brot oder Fleisch – dann feiern die Leute, und alle Betriebe im Umkreis arbeiten 20 % schneller. Die Eselzucht (Getreide + Wasser) liefert Esel: Sie helfen auf vollen Wegen als zweiter Träger. Der Markt tauscht 2 gegen 1 (antippen und einstellen). Jede Kapelle bringt mehr Siedler. Je Hauptquartier, Lagerhaus, Hafen und Kapelle kommt alle 20 Sekunden ein Siedler dazu.",
+            "19. Katapult und Münzen: Das Katapult (Militär) wirft Steine auf feindliche Wachgebäude in der Nähe und wirft Soldaten heraus. Die Münzprägerei (Metall) macht aus Gold und Kohle Münzen – damit lernen Soldaten doppelt so schnell.",
+            "20. Jahreszeiten: Alle 8 Minuten wechselt die Jahreszeit (über der Minikarte). Im Winter liegt Schnee, Felder und Bäume wachsen nicht und Fischer fangen langsamer. Leg vorher Vorräte an!",
             "Bedienen: Mit einem Finger schieben, mit zwei Fingern zoomen. „Bauplätze“ zeigt, wo was hinpasst: gelb = klein, orange = groß. „Auslastung“ zeigt, wie fleißig jedes Haus ist. Oben auf die Waren tippen öffnet das Lager. Die kleine Karte unten links bringt dich mit einem Tipp überall hin.",
     };
 
@@ -1238,7 +1309,7 @@ public class Hud {
         RectF r = rect(vw / 2f - mw / 2, 40 * u, vw / 2f + mw / 2, 40 * u + mh);
         box(c, r, 0xFFE9DCC0, 18 * u);
         text(c, "So geht's", r.left + 30 * u, r.top + 50 * u, 30 * u, 0xFF3B2A1A, true, Paint.Align.LEFT);
-        int[] starts = {0, 7, 12, 15, HELP.length};
+        int[] starts = {0, 7, 12, 15, 18, HELP.length};
         int pages = starts.length - 1;
         helpPage = Math.max(0, Math.min(pages - 1, helpPage));
         text(c, "Seite " + (helpPage + 1) + " von " + pages, r.right - 30 * u, r.top + 50 * u, 17 * u, 0xFF8D6E4A, false, Paint.Align.RIGHT);
@@ -1299,6 +1370,14 @@ public class Hud {
         RectF r = rect(14 * u, vh - 14 * u - mh, 14 * u + mw, vh - 14 * u);
         miniRect = r;
         box(c, rect(r.left - 5 * u, r.top - 5 * u, r.right + 5 * u, r.bottom + 5 * u), 0xE8302318, 10 * u);
+        {
+            int sea = w.season();
+            int left = (int) Math.ceil((World.SEASON_LEN - w.time % World.SEASON_LEN) / 60f);
+            RectF sr = rect(ren.viewW - 12 * u - 200 * u, vh - 186 * u, ren.viewW - 12 * u, vh - 157 * u);
+            box(c, sr, sea == 3 ? 0xE85A7A96 : 0xE8302318, 8 * u);
+            text(c, World.SEASONS[sea] + " · noch " + left + " min", sr.left + 10 * u, sr.top + 20 * u, 14 * u,
+                    sea == 3 ? 0xFFFFFFFF : 0xFFFFE082, true, Paint.Align.LEFT);
+        }
         android.graphics.Bitmap bm = ren.minimap(w, now);
         float[] b = ren.miniBounds(w, mw / mh);
         miniB = b;
@@ -1473,8 +1552,8 @@ public class Hud {
         }
         float x = r.left + 26 * u, y = r.top + 78 * u, in = r.width() - 52 * u;
         String[] groups = {"Baustoffe", "Nahrung", "Bergbau & Metall", "Werkzeug", "Waffen"};
-        int[][] gw = {{0, 1, 2, 26}, {3, 4, 5, 6, 7, 8, 9}, {10, 11, 12, 13}, {14, 15, 16, 17, 18, 19, 20, 21, 22, 23}, {24, 25}};
-        float cw = in / 10f, ch = 74 * u;
+        int[][] gw = {{0, 1, 2, 26}, {3, 4, 5, 6, 7, 8, 9, 27}, {10, 11, 12, 13, 28}, {14, 15, 16, 17, 18, 19, 20, 21, 22, 23}, {24, 25}};
+        float cw = (in - 24 * u) / 10f, ch = 74 * u;
         float gx = x;
         // erste Zeile: Baustoffe + Bergbau, zweite: Nahrung, dritte: Werkzeug
         int[][] layout = {{0, 2}, {1, 4}, {3}};
@@ -1504,7 +1583,7 @@ public class Hud {
         text(c, "Leute", x, y, 17 * u, 0xFF8D6E4A, true, Paint.Align.LEFT);
         y += 26 * u;
         String[][] rows = {
-                {"Freie Siedler", w.pool(me) + " / " + World.POOL_MAX},
+                {"Freie Siedler", w.pool(me) + " / " + w.poolMax(me)},
                 {"Träger", String.valueOf(carriers)},
                 {"Bauarbeiter unterwegs", String.valueOf(builders)},
                 {"Arbeiter in Gebäuden", String.valueOf(workers)},

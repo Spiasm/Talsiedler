@@ -46,7 +46,8 @@ final class Art {
                 {-33, -35.5f, 36, 10}, {-23, -36, 21, 8.5f}, {-31, -35.5f, 35, 10}, {-31, -31, 36, 10}, {-30, -36.5f, 34, 10},
                 {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f},
                 {-31, -57.5f, 31, 10}, {-31, -36.5f, 32, 10}, {-33, -41.5f, 37, 10}, {-19, -47, 19, 9},
-                {-31, -37, 33, 10}, {-38, -50, 40, 11}, {-36, -52, 40, 12}, {-36, -40, 38, 11}};
+                {-31, -37, 33, 10}, {-38, -50, 40, 11}, {-36, -52, 40, 12}, {-36, -40, 38, 11},
+                {-32, -46, 32, 10}, {-34, -46, 36, 10}, {-35, -52, 37, 11}, {-37, -38, 38, 11}, {-31, -46, 33, 10}, {-37, -34, 38, 11}, {-22, -54, 24, 9}};
         for (int i = 0; i < World.NB; i++) BOX[i] = bx[i];
         BANNERS[World.B_HQ] = new float[]{-21f, -42.5f, 28.6f, -47f, 1.5f, -34.5f};
         BANNERS[World.B_GUARD] = new float[]{5.5f, -26.5f};
@@ -70,6 +71,9 @@ final class Art {
         BANNERS[World.B_FORT] = new float[]{-23.5f, -31.8f, 31.5f, -31.8f, 2f, -34.5f};
         BANNERS[World.B_HARBOR] = new float[]{-20f, -47f};
         SMOKE[World.B_SHIPYARD] = new float[]{16f, -27f};
+        SMOKE[World.B_BREWERY] = new float[]{11.3f, -41f};
+        SMOKE[World.B_INN] = new float[]{9.3f, -44f};
+        SMOKE[World.B_MINT] = new float[]{7.3f, -40f};
     }
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1113,6 +1117,13 @@ final class Art {
             case World.B_FORT: fort(); break;
             case World.B_HARBOR: harbor(); break;
             case World.B_SHIPYARD: shipyard(); break;
+            case World.B_CATAPULT: catapult(); break;
+            case World.B_BREWERY: brewery(); break;
+            case World.B_INN: inn(); break;
+            case World.B_DONKEY: donkeyFarm(); break;
+            case World.B_MINT: mint(); break;
+            case World.B_MARKET: market(); break;
+            case World.B_CHAPEL: chapel(); break;
         }
     }
 
@@ -1889,6 +1900,203 @@ final class Art {
         barrel(-6, 6, 0.8f);
         crate(-17, 7, 0.75f);
         for (int i = 0; i < 2; i++) box(10 + i * 2.2f, 6.2f, 12 + i * 2.2f, 7, 0.8f, 0xFF7A8088);
+    }
+
+    /** Katapult: Holzgestell auf Rädern mit Wurfarm und Steinhaufen */
+    private void catapult() {
+        ground(0, 2, 30, 8, 0xFF8E7A5C);
+        // kleine Schutzhütte hinten
+        house(-18, -1, 14, 10, 7, 8, PLANK, 0xFF8A6238, PLANK, SHINGLE, 0xFF6A4628);
+        door(-18, -1, 3.6f, 6.5f, false, 0xFF5A3C26);
+        // Gestell
+        oval(-6, 3, 24, 8, 0x40000000);
+        ln(-2, 2, 20, 2, 1.6f, 0xFF6E4424);
+        ln(0, 5, 22, 5, 1.6f, 0xFF5E3A1E);
+        ln(2, 2, 8, -13, 1.3f, 0xFF7A4E2C);
+        ln(14, 2, 8, -13, 1.3f, 0xFF7A4E2C);
+        ln(4, 5, 9, -12, 1.1f, 0xFF5E3A1E);
+        ln(16, 5, 9, -12, 1.1f, 0xFF5E3A1E);
+        ln(3, -2, 16, -2, 0.9f, 0xFF6E4424);
+        // Wurfarm mit Löffel
+        ln(8, -12, 24, -28, 1.4f, 0xFF8D5A32);
+        ln(8, -12, -1, -4, 1.4f, 0xFF8D5A32);
+        oval(21, -31, 28, -26, 0xFF5E3A1E);
+        circ(24.5f, -29.5f, 1.8f, 0xFF9E9A90);
+        // Gegengewicht
+        rect(-4, -6, 2, 0, 0xFF5A5A5E);
+        rect(-4, -6, 2, -5, 0xFF7A7A80);
+        circ(8, -12, 1.2f, 0xFF3A2A1A);
+        // Räder
+        for (float wx : new float[]{1, 19}) {
+            circ(wx, 5.5f, 3.4f, 0xFF4A3020);
+            circ(wx, 5.5f, 2.4f, 0xFF8D5A32);
+            circ(wx, 5.5f, 0.8f, 0xFF3A2A1A);
+        }
+        // Steinhaufen
+        for (int k = 0; k < 7; k++) circ(-27 + (k % 4) * 2.6f, 6 - (k / 4) * 2.2f, 1.6f, jit(0xFF9E9A90, 0.1f));
+    }
+
+    /** Brauerei: Fachwerkhaus mit Sudkessel, Fässern und Hopfen */
+    private void brewery() {
+        ground(1, 2, 32, 8, 0xFF8E7A5C);
+        house(-4, 0, 30, 18, 11, 12, TIMBER, 0xFFE8DCC4, TIMBER, TILE, 0xFFA0482E);
+        door(-4, 0, 5, 9, true, 0xFF5A3C26);
+        window(-13, -9, 3, 3, 0xFF2E5A2E, false);
+        window(5, -9, 3, 3, 0xFF2E5A2E, false);
+        sideBegin(11, 0);
+        window(6, -9, 2.6f, 2.8f, 0, false);
+        sideEnd();
+        chimney(10, -30, 2.6f, 9, BRICK);
+        // Sudkessel aus Kupfer rechts
+        oval(17, 1, 31, 5, 0x40000000);
+        rect(18, -7, 30, 3, 0xFFB86A32);
+        oval(18, -9, 30, -5, 0xFFD88A4A);
+        oval(19.5f, -8.4f, 28.5f, -5.6f, 0xFF7A4020);
+        ln(18, -2, 30, -2, 0.4f, 0xFF8A4A22);
+        rect(21, 3, 22.5f, 5, 0xFF3A2A1A);
+        rect(26, 3, 27.5f, 5, 0xFF3A2A1A);
+        // Fässer und Hopfen
+        barrel(-25, 4, 0.9f);
+        barrel(-21, 5, 0.9f);
+        barrel(-23, 0.5f, 0.85f);
+        ln(-30, 6, -30, -14, 0.5f, 0xFF6E4424);
+        for (int k = 0; k < 6; k++) circ(-30 + (k % 2) * 1.4f, -12 + k * 2.6f, 1.3f, 0xFF7CB342);
+    }
+
+    /** Wirtshaus: Haus mit Schild (Bierkrug), Tische und Bänke davor */
+    private void inn() {
+        ground(1, 2, 34, 9, 0xFF94805E);
+        house(-2, 0, 32, 20, 12, 13, PLASTER, 0xFFF0E6CC, TIMBER, TILE, 0xFF8E3B2A);
+        door(-6, 0, 5, 9.5f, true, 0xFF6A4226);
+        window(-17, -10, 3.2f, 3.2f, 0xFF7A2E2E, true);
+        window(4, -10, 3.2f, 3.2f, 0xFF7A2E2E, true);
+        window(-6, -22, 3, 3, 0, false);
+        sideBegin(14, 0);
+        window(6, -10, 2.8f, 3, 0, true);
+        sideEnd();
+        chimney(8, -33, 2.6f, 9, BRICK);
+        // Wirtshausschild mit Bierkrug
+        ln(-24, -14, -16, -14, 0.6f, 0xFF3A2A1A);
+        ln(-22, -14, -22, -12, 0.3f, 0xFF3A2A1A);
+        rect(-26, -12, -18, -5, 0xFF6E4424);
+        rect(-25, -11.2f, -19, -5.8f, 0xFFE8D29A);
+        rect(-23.4f, -10.4f, -20.6f, -6.6f, 0xFFD9A030);
+        rect(-23.4f, -10.8f, -20.6f, -10.2f, 0xFFFFFFFF);
+        ln(-20.4f, -9.6f, -19.4f, -8.2f, 0.35f, 0xFF8A6A30);
+        // Tisch mit Bänken und Krügen
+        for (float tx : new float[]{18, 29}) {
+            rect(tx - 4.5f, 3, tx + 4.5f, 4, 0xFF8D5A32);
+            ln(tx - 3.5f, 4, tx - 3.5f, 7, 0.6f, 0xFF5E3A1E);
+            ln(tx + 3.5f, 4, tx + 3.5f, 7, 0.6f, 0xFF5E3A1E);
+            rect(tx - 4.5f, 6.5f, tx + 4.5f, 7.3f, 0xFF7A4E2C);
+            rect(tx - 2.5f, 1.4f, tx - 1, 3, 0xFFD9A030);
+            rect(tx + 1, 1.4f, tx + 2.5f, 3, 0xFFD9A030);
+            rect(tx - 2.5f, 1.2f, tx - 1, 1.7f, 0xFFFFFFFF);
+        }
+        barrel(-28, 5, 0.85f);
+        lantern(12, 0, 9);
+    }
+
+    /** Eselzucht: Stall mit Koppel und zwei Eseln */
+    private void donkeyFarm() {
+        ground(2, 2, 35, 9, 0xFF8FA05A);
+        house(-17, -1, 20, 13, 9, 10, PLANK, 0xFF9A6E3E, PLANK, THATCH, 0xFFC9A75A);
+        door(-17, -1, 6, 8, false, 0xFF6A4226);
+        fence(2, -4, 34, -4, 6);
+        fence(2, 8, 34, 8, 6);
+        fence(34, -4, 34, 8, 3);
+        donkeyAt(14, 4, 1);
+        donkeyAt(26, 1, -1);
+        // Heu
+        oval(-31, 0, -23, 7, 0xFFD9B95A);
+        oval(-30, -2, -24, 3, 0xFFE8CC70);
+        rect(6, 5.5f, 10, 7.5f, 0xFF7A8A90);
+    }
+
+    private void donkeyAt(float x, float y, int face) {
+        c.save();
+        c.translate(x, y);
+        c.scale(face, 1);
+        oval(-5, -0.4f, 5, 1.2f, 0x40000000);
+        for (float lx : new float[]{-3.4f, -1.8f, 2, 3.4f}) ln(lx, -2.5f, lx, 0.2f, 0.7f, 0xFF6E6660);
+        oval(-4.5f, -6, 4.5f, -1.5f, 0xFF8E857C);
+        oval(-3.5f, -3.2f, 3.5f, -1.4f, 0xFFB7AEA4);
+        ln(3.6f, -4.6f, 5.4f, -7.8f, 1.6f, 0xFF8E857C);
+        oval(4.2f, -9.6f, 7.8f, -6.8f, 0xFF8E857C);
+        oval(6.4f, -8.4f, 8.2f, -6.8f, 0xFFB7AEA4);
+        ln(4.8f, -9.2f, 4.2f, -12.6f, 0.6f, 0xFF7A716A);
+        ln(5.8f, -9.4f, 5.9f, -12.8f, 0.6f, 0xFF7A716A);
+        circ(6.2f, -8.6f, 0.35f, 0xFF1A1A1A);
+        ln(-4.4f, -4.6f, -5.6f, -1.6f, 0.4f, 0xFF5E5650);
+        c.restore();
+    }
+
+    /** Münzprägerei: Steinhaus mit Esse und Münzschild */
+    private void mint() {
+        ground(1, 2, 30, 8, 0xFF8E7A5C);
+        house(-1, 0, 28, 17, 11, 12, STONE, 0xFFB8AE9C, STONE, SLATE, 0xFF4C5866);
+        door(-1, 0, 4.6f, 8.5f, true, 0xFF4A3A2A);
+        window(-10, -9, 2.8f, 2.8f, 0, false);
+        window(8, -9, 2.8f, 2.8f, 0, false);
+        sideBegin(12, 0);
+        window(6, -9, 2.4f, 2.6f, 0, false);
+        sideEnd();
+        chimney(6, -29, 2.6f, 9, STONE);
+        // Münzschild
+        ln(-19, -13, -13, -13, 0.6f, 0xFF3A2A1A);
+        circ(-17, -9, 3.4f, 0xFF6E4424);
+        circ(-17, -9, 2.7f, 0xFFE0B83A);
+        circ(-17, -9, 1.8f, 0xFFF2D060);
+        rect(-17.4f, -10.4f, -16.6f, -7.6f, 0xFFB8902A);
+        // Amboss, Kisten mit Gold und Kohle
+        rect(16, 0, 22, 2, 0xFF4A4A4E);
+        rect(17.5f, 2, 20.5f, 5, 0xFF3A3A3E);
+        crate(26, 5, 0.75f);
+        for (int k = 0; k < 4; k++) circ(24.5f + k * 1.2f, 1.6f, 0.9f, 0xFFF2D060);
+        for (int k = 0; k < 5; k++) circ(-26 + (k % 3) * 2, 5 - (k / 3) * 1.8f, 1.2f, 0xFF2A2A2A);
+    }
+
+    /** Markt: Stände mit bunten Planen, Kisten und Säcken */
+    private void market() {
+        ground(1, 2, 35, 9, 0xFFA89070);
+        int[][] st = {{-24, 0xFFC62828}, {-4, 0xFF1565C0}, {16, 0xFF2E7D32}};
+        for (int[] q : st) {
+            float x = q[0];
+            // Pfosten
+            ln(x - 8, 4, x - 8, -12, 0.8f, 0xFF5E3A1E);
+            ln(x + 8, 4, x + 8, -12, 0.8f, 0xFF5E3A1E);
+            // Plane gestreift
+            for (int k = 0; k < 8; k++) {
+                int col = k % 2 == 0 ? q[1] : 0xFFF5F0E6;
+                quad(x - 10 + k * 2.5f, -16, x - 7.5f + k * 2.5f, -16, x - 7 + k * 2.6f, -11, x - 9.6f + k * 2.6f, -11, col);
+            }
+            // Tresen
+            rect(x - 8.5f, -2, x + 8.5f, 1, 0xFF8D5A32);
+            rect(x - 8.5f, -2.6f, x + 8.5f, -2, 0xFFA87040);
+        }
+        // Waren auf den Tischen
+        sack(-28, -2.6f, 0.6f, 0xFFD8C8A0);
+        sack(-22, -2.6f, 0.6f, 0xFFC8B080);
+        for (int k = 0; k < 4; k++) circ(-7.5f + k * 2.2f, -3.6f, 1.1f, k % 2 == 0 ? 0xFFE53935 : 0xFFFDD835);
+        for (int k = 0; k < 3; k++) rect(12 + k * 3, -4.4f, 14.4f + k * 3, -2.6f, 0xFFC09060);
+        crate(-14, 6, 0.75f);
+        barrel(6, 6.5f, 0.75f);
+        crate(28, 6, 0.75f);
+    }
+
+    /** Kapelle: weiß gekalkt mit Glockenturm und Kreuz */
+    private void chapel() {
+        ground(1, 1.5f, 22, 7, 0xFF8FA05A);
+        house(3, 0, 16, 13, 9, 9, PLASTER, 0xFFF4F0E8, PLASTER, TILE, 0xFF9A4632);
+        door(3, 0, 3.4f, 7, true, 0xFF6A4226);
+        window(3, -11, 1.8f, 2.6f, 0, false);
+        tower(-12, 0, 8, 30, 6, 0xFFF0ECE2, true, 0xFF4C5866);
+        rect(-13.6f, -22, -10.4f, -18.5f, 0xFF3A3A3E);
+        circ(-12, -19.8f, 1.1f, 0xFFD4A030);
+        ln(-12, -45, -12, -38.5f, 0.6f, 0xFFD4A030);
+        ln(-14, -43, -10, -43, 0.6f, 0xFFD4A030);
+        // Blumen
+        for (int k = 0; k < 5; k++) circ(9 + k * 2.2f, 5.5f, 0.8f, k % 2 == 0 ? 0xFFE57373 : 0xFFFFF176);
     }
 
     /** Hafen: Speicher aus Stein mit Kran, Leuchtturm und Steg */

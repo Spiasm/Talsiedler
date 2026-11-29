@@ -54,13 +54,13 @@ public class World implements Serializable {
     public static final int WARE_LOG = 0, WARE_BOARD = 1, WARE_STONE = 2, WARE_FISH = 3, WARE_MEAT = 4, WARE_BREAD = 5,
             WARE_GRAIN = 6, WARE_FLOUR = 7, WARE_WATER = 8, WARE_PIG = 9, WARE_COAL = 10, WARE_IRONORE = 11, WARE_GOLD = 12,
             WARE_IRON = 13, T_AXE = 14, T_SAW = 15, T_PICK = 16, T_HAMMER = 17, T_SHOVEL = 18, T_ROD = 19, T_SCYTHE = 20,
-            T_BOW = 21, T_CLEAVER = 22, T_ROLLER = 23, WARE_SWORD = 24, WARE_SHIELD = 25, WARE_BOAT = 26, NWARES = 27, FIRST_TOOL = 14, NTOOLS = 10;
+            T_BOW = 21, T_CLEAVER = 22, T_ROLLER = 23, WARE_SWORD = 24, WARE_SHIELD = 25, WARE_BOAT = 26, WARE_BEER = 27, WARE_COIN = 28, NWARES = 29, FIRST_TOOL = 14, NTOOLS = 10;
     public static final String[] WARE_NAMES = {"Baumstamm", "Brett", "Stein", "Fisch", "Fleisch", "Brot", "Getreide", "Mehl",
             "Wasser", "Schwein", "Kohle", "Eisenerz", "Gold", "Eisen", "Axt", "Säge", "Spitzhacke", "Hammer", "Schaufel", "Angel",
-            "Sense", "Bogen", "Beil", "Nudelholz", "Schwert", "Schild", "Boot"};
+            "Sense", "Bogen", "Beil", "Nudelholz", "Schwert", "Schild", "Boot", "Bier", "Münze"};
     public static final String[] WARE_PLURAL = {"Baumstämme", "Bretter", "Steine", "Fische", "Fleisch", "Brote", "Getreide", "Mehl",
             "Wasser", "Schweine", "Kohle", "Eisenerz", "Gold", "Eisen", "Äxte", "Sägen", "Spitzhacken", "Hämmer", "Schaufeln", "Angeln",
-            "Sensen", "Bögen", "Beile", "Nudelhölzer", "Schwerter", "Schilde", "Boote"};
+            "Sensen", "Bögen", "Beile", "Nudelhölzer", "Schwerter", "Schilde", "Boote", "Bier", "Münzen"};
     /** Bodenschätze: 1 Kohle, 2 Eisen, 3 Gold, 4 Granit */
     public static final String[] RES_NAMES = {"", "Kohle", "Eisenerz", "Gold", "Granit"};
 
@@ -79,31 +79,37 @@ public class World implements Serializable {
 
     public static final int B_HQ = 0, B_WOOD = 1, B_FOREST = 2, B_QUARRY = 3, B_SAW = 4, B_GUARD = 5, B_TOWER = 6,
             B_FISH = 7, B_HUNT = 8, B_WELL = 9, B_FARM = 10, B_MILL = 11, B_BAKERY = 12, B_PIGS = 13, B_BUTCHER = 14,
-            B_COAL = 15, B_IRON = 16, B_GOLD = 17, B_GRANITE = 18, B_SMELTER = 19, B_TOOLS = 20, B_STORE = 21, B_SCOUT = 22, B_ARMORY = 23, B_FORT = 24, B_HARBOR = 25, B_SHIPYARD = 26, NB = 27;
+            B_COAL = 15, B_IRON = 16, B_GOLD = 17, B_GRANITE = 18, B_SMELTER = 19, B_TOOLS = 20, B_STORE = 21, B_SCOUT = 22, B_ARMORY = 23, B_FORT = 24, B_HARBOR = 25, B_SHIPYARD = 26,
+            B_CATAPULT = 27, B_BREWERY = 28, B_INN = 29, B_DONKEY = 30, B_MINT = 31, B_MARKET = 32, B_CHAPEL = 33, NB = 34;
     public static final String[] B_NAMES = {"Hauptquartier", "Holzfäller", "Förster", "Steinbruch", "Sägewerk", "Wachstube", "Wachturm",
             "Fischer", "Jäger", "Brunnen", "Bauernhof", "Mühle", "Bäckerei", "Schweinezucht", "Metzgerei",
-            "Kohlemine", "Eisenmine", "Goldmine", "Granitmine", "Eisenschmelze", "Werkzeugmacher", "Lagerhaus", "Späherhütte", "Waffenschmied", "Festung", "Hafen", "Werft"};
+            "Kohlemine", "Eisenmine", "Goldmine", "Granitmine", "Eisenschmelze", "Werkzeugmacher", "Lagerhaus", "Späherhütte", "Waffenschmied", "Festung", "Hafen", "Werft",
+            "Katapult", "Brauerei", "Wirtshaus", "Eselzucht", "Münzprägerei", "Markt", "Kapelle"};
     /** 1 klein, 2 mittel, 3 groß, 4 Mine (auf dem Berg) */
-    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2, 2, 2};
+    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1};
     public static final int[][] B_COST = {{0, 0, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 2}, {0, 2, 1}, {0, 4, 3},
             {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 3, 3}, {0, 2, 2}, {0, 2, 2}, {0, 3, 2}, {0, 2, 2},
-            {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 2, 3}, {0, 2, 2}, {0, 4, 3}, {0, 2, 1}, {0, 2, 3}, {0, 6, 7}, {0, 5, 5}, {0, 4, 2}};
-    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 6, 0};
+            {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 2, 3}, {0, 2, 2}, {0, 4, 3}, {0, 2, 1}, {0, 2, 3}, {0, 6, 7}, {0, 5, 5}, {0, 4, 2},
+            {0, 4, 2}, {0, 2, 2}, {0, 3, 2}, {0, 3, 2}, {0, 2, 3}, {0, 3, 2}, {0, 2, 3}};
+    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 6, 0, 0, 0, 0, 0, 0, 0, 0};
     /** Platz für Soldaten */
-    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0};
-    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0, 0, 0};
+    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0, 0, 0, 16, 0, 8, 0, 0, 0, 0};
     /** was ein Gebäude verarbeitet (Minen: eins der drei Nahrungsmittel) */
     public static final int[][] RECIPE_IN = {{}, {}, {}, {}, {WARE_LOG}, {}, {}, {}, {}, {}, {}, {WARE_GRAIN},
             {WARE_FLOUR, WARE_WATER}, {WARE_GRAIN, WARE_WATER}, {WARE_PIG}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
             {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
-            {WARE_IRONORE, WARE_COAL}, {WARE_IRON, WARE_BOARD}, {}, {}, {WARE_IRON, WARE_COAL}, {}, {}, {WARE_BOARD}};
+            {WARE_IRONORE, WARE_COAL}, {WARE_IRON, WARE_BOARD}, {}, {}, {WARE_IRON, WARE_COAL}, {}, {}, {WARE_BOARD},
+            {WARE_STONE}, {WARE_GRAIN, WARE_WATER}, {WARE_BEER, WARE_BREAD, WARE_MEAT}, {WARE_GRAIN, WARE_WATER}, {WARE_GOLD, WARE_COAL}, {}, {}};
     /** was drinnen hergestellt wird (-1 = draußen gearbeitet, -2 = Werkzeug nach Wahl) */
     public static final int[] RECIPE_OUT = {-1, -1, -1, -1, WARE_BOARD, -1, -1, -1, -1, WARE_WATER, -1, WARE_FLOUR, WARE_BREAD,
-            WARE_PIG, WARE_MEAT, WARE_COAL, WARE_IRONORE, WARE_GOLD, WARE_STONE, WARE_IRON, -2, -1, -1, -3, -1, -1, -4};
-    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0, 0, 10};
+            WARE_PIG, WARE_MEAT, WARE_COAL, WARE_IRONORE, WARE_GOLD, WARE_STONE, WARE_IRON, -2, -1, -1, -3, -1, -1, -4,
+            -5, WARE_BEER, -6, -7, WARE_COIN, -8, -1};
+    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0, 0, 10, 8, 9, 10, 14, 10, 10, 0};
     public static final String[] WORK_TEXT = {"", "", "", "", "Sägt Bretter", "", "", "", "", "Holt Wasser", "", "Mahlt Getreide",
             "Backt Brot", "Füttert die Schweine", "Schlachtet ein Schwein", "Baut Kohle ab", "Baut Eisenerz ab", "Baut Gold ab",
-            "Haut Granit", "Schmilzt Eisen", "Macht Werkzeug", "", "", "Schmiedet Waffen", "", "", "Baut ein Schiff"};
+            "Haut Granit", "Schmilzt Eisen", "Macht Werkzeug", "", "", "Schmiedet Waffen", "", "", "Baut ein Schiff",
+            "Zielt und wirft", "Braut Bier", "Schenkt aus – die Leute feiern", "Füttert die Esel", "Prägt Münzen", "Handelt", ""};
 
     public static boolean isMilitary(int type) {
         return type == B_GUARD || type == B_TOWER || type == B_FORT;
@@ -111,7 +117,7 @@ public class World implements Serializable {
 
     /** Gebäude mit Arbeiter, dessen Auslastung zählt */
     public static boolean hasUtil(int type) {
-        return type != B_HQ && type != B_STORE && type != B_HARBOR && !isMilitary(type);
+        return type != B_HQ && type != B_STORE && type != B_HARBOR && type != B_CHAPEL && !isMilitary(type);
     }
 
     public static final String[] TOOL_ART = {"eine", "eine", "eine", "einen", "eine", "eine", "eine", "einen", "ein", "ein"};
@@ -126,16 +132,19 @@ public class World implements Serializable {
 
     public static final int J_CARRIER = 0, J_BUILDER = 1, J_WOODCUTTER = 2, J_FORESTER = 3, J_MASON = 4, J_SAWYER = 5, J_SOLDIER = 6,
             J_FISHER = 7, J_HUNTER = 8, J_WELL = 9, J_FARMER = 10, J_MILLER = 11, J_BAKER = 12, J_PIGGER = 13, J_BUTCHER = 14,
-            J_MINER = 15, J_SMELTER = 16, J_SMITH = 17, J_SCOUT = 18, J_GEOLOGIST = 19, J_ARMORER = 20, NJ = 21;
+            J_MINER = 15, J_SMELTER = 16, J_SMITH = 17, J_SCOUT = 18, J_GEOLOGIST = 19, J_ARMORER = 20,
+            J_CATAPULT = 21, J_BREWER = 22, J_INNKEEPER = 23, J_BREEDER = 24, J_MINTER = 25, J_TRADER = 26, NJ = 27;
     public static final String[] J_NAMES = {"Träger", "Bauarbeiter", "Holzfäller", "Förster", "Steinmetz", "Schreiner", "Soldat",
             "Fischer", "Jäger", "Brunnenbauer", "Bauer", "Müller", "Bäcker", "Schweinezüchter", "Metzger", "Bergmann", "Schmelzer",
-            "Werkzeugmacher", "Späher", "Geologe", "Waffenschmied"};
+            "Werkzeugmacher", "Späher", "Geologe", "Waffenschmied",
+            "Katapultmann", "Brauer", "Wirt", "Eselzüchter", "Münzpräger", "Händler"};
     /** Werkzeug, das ein Beruf braucht (-1 = keins) */
     public static final int[] J_TOOL = {-1, T_HAMMER, T_AXE, T_SHOVEL, T_PICK, T_SAW, -1, T_ROD, T_BOW, -1, T_SCYTHE, -1, T_ROLLER,
-            -1, T_CLEAVER, T_PICK, -1, -1, -1, T_HAMMER, T_HAMMER};
+            -1, T_CLEAVER, T_PICK, -1, -1, -1, T_HAMMER, T_HAMMER, -1, -1, -1, -1, -1, -1};
     /** Beruf je Gebäude */
     public static final int[] B_JOB = {-1, J_WOODCUTTER, J_FORESTER, J_MASON, J_SAWYER, J_SOLDIER, J_SOLDIER, J_FISHER, J_HUNTER,
-            J_WELL, J_FARMER, J_MILLER, J_BAKER, J_PIGGER, J_BUTCHER, J_MINER, J_MINER, J_MINER, J_MINER, J_SMELTER, J_SMITH, -1, J_SCOUT, J_ARMORER, J_SOLDIER, -1, J_SAWYER};
+            J_WELL, J_FARMER, J_MILLER, J_BAKER, J_PIGGER, J_BUTCHER, J_MINER, J_MINER, J_MINER, J_MINER, J_SMELTER, J_SMITH, -1, J_SCOUT, J_ARMORER, J_SOLDIER, -1, J_SAWYER,
+            J_CATAPULT, J_BREWER, J_INNKEEPER, J_BREEDER, J_MINTER, J_TRADER, -1};
 
     // Siedler-Zustände
     static final int S_TO_SITE = 1, S_INSIDE = 2, S_OUT_GO = 3, S_WORK = 4, S_OUT_BACK = 5, S_DELIVER = 6,
@@ -217,6 +226,11 @@ public class World implements Serializable {
     float shipT;
     /** Mission (0 = freies Spiel, sonst Nummer + 1) und ob sie geschafft ist */
     public int mission;
+    /** Esel im Stall (je Spieler) */
+    public int donkeys0, donkeys1;
+    /** fliegende Steine (nur fürs Bild): von, nach, Startzeit, Treffer */
+    public transient ArrayList<float[]> shots;
+    int lastSeason = -1;
     public boolean missionWon;
     float missionT;
 
@@ -252,6 +266,9 @@ public class World implements Serializable {
         public int[] hNeed, hPull;
         /** Hafen: Expedition wird vorbereitet (bestellt Bretter, Steine und ein Schiff) */
         public boolean expoOrder;
+        /** Wirtshaus: feiert bis zu dieser Spielzeit; Markt: Tausch (Ware + 1, 0 = aus) */
+        public float innUntil;
+        public int tradeGiveP1, tradeTakeP1;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
         public int used;
@@ -307,6 +324,8 @@ public class World implements Serializable {
         public float pause, idle, workPhase;
         float tempo, speedF;
         public boolean helper;
+        /** Esel statt Träger */
+        public boolean donkey;
         int probes, found;
         /** arbeitslos und traurig auf dem Heimweg */
         public boolean sad;
@@ -366,6 +385,78 @@ public class World implements Serializable {
     public long steps;
     public int[] landCount = new int[2];
     public static final int POOL_MAX = 67;
+
+    /** so viele Siedler kommen alle 20 Sekunden dazu: je Hauptquartier, Lagerhaus, Hafen und Kapelle einer */
+    public int newSettlers(int pl) {
+        int n = 0;
+        for (Building b : buildings.values())
+            if (b.player == pl && (isStorage(b) || b.type == B_CHAPEL && b.done)) n++;
+        return Math.max(1, n);
+    }
+
+    /** höchstens so viele freie Siedler: jede Kapelle erlaubt 10 mehr */
+    public int poolMax(int pl) {
+        int n = 0;
+        for (Building b : buildings.values()) if (b.player == pl && b.type == B_CHAPEL && b.done) n++;
+        return POOL_MAX + 10 * n;
+    }
+
+    public int donkeys(int pl) {
+        return pl == 0 ? donkeys0 : donkeys1;
+    }
+
+    void addDonkeys(int pl, int d) {
+        if (pl == 0) donkeys0 += d;
+        else donkeys1 += d;
+    }
+
+    /** Waren dieser Art in allen Lagern eines Spielers */
+    public int storeStock(int pl, int t) {
+        int n = 0;
+        for (Building b : buildings.values()) if (b.player == pl && isStorage(b)) n += b.stock[t];
+        return n;
+    }
+
+    /** Markt tauscht nur, solange genug abzugeben ist und noch nicht zu viel eingetauscht wurde */
+    public boolean marketOk(Building b) {
+        if (b.tradeGiveP1 <= 0 || b.tradeTakeP1 <= 0) return false;
+        return storeStock(b.player, b.tradeGiveP1 - 1) + b.stock[b.tradeGiveP1 - 1] >= 12 && storeStock(b.player, b.tradeTakeP1 - 1) < 30;
+    }
+
+    /** Jahreszeit: 0 Frühling, 1 Sommer, 2 Herbst, 3 Winter (je 8 Minuten) */
+    public static final String[] SEASONS = {"Frühling", "Sommer", "Herbst", "Winter"};
+    public static final float SEASON_LEN = 480f;
+
+    public int season() {
+        return (int) (time / SEASON_LEN) % 4;
+    }
+
+    public boolean winter() {
+        return season() == 3;
+    }
+
+    /** arbeitet dieses Gebäude schneller, weil ein feierndes Wirtshaus in der Nähe ist? */
+    public boolean innBoost(Building b) {
+        for (Building i : buildings.values())
+            if (i.player == b.player && i.type == B_INN && i.done && i.innUntil > time && dist(i.node, b.node) <= B_WORK_RADIUS[B_INN]) return true;
+        return false;
+    }
+
+    /** feindliches Militärgebäude in Reichweite eines Katapults */
+    Building catapultTarget(Building c) {
+        Building best = null;
+        int bd = 99;
+        for (Building t : buildings.values()) {
+            if (t.player == c.player || !t.done || !(isMilitary(t.type) || isHq(t)) || !t.occupied && !isHq(t)) continue;
+            int d = dist(t.node, c.node);
+            if (d > B_WORK_RADIUS[B_CATAPULT] || (isHq(t) ? soldiers(t.player) <= 0 : inside(t) == 0)) continue;
+            if (d < bd || d == bd && t.id < best.id) {
+                bd = d;
+                best = t;
+            }
+        }
+        return best;
+    }
     public static final String[] P_NAMES = {"Blau", "Rot"};
     public static final int[] P_COLORS = {0xFF1E5BC6, 0xFFC62828};
     final float[] growT = new float[N];
@@ -642,7 +733,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -678,6 +769,15 @@ public class World implements Serializable {
                 if (startExpedition(pl, c[2])) return true;
                 // noch nicht alles da: der Hafen bestellt Material und holt ein Schiff
                 h.expoOrder = true;
+                return true;
+            }
+            case C_TRADE: {
+                Building b = buildings.get(c[2]);
+                if (b == null || b.player != pl || b.type != B_MARKET) return false;
+                int g = c[3] & 0xFF, t = (c[3] >> 8) & 0xFF;
+                if (g > NWARES || t > NWARES) return false;
+                b.tradeGiveP1 = g;
+                b.tradeTakeP1 = t;
                 return true;
             }
             case C_EXPODIR:
@@ -748,6 +848,7 @@ public class World implements Serializable {
         if (animals != null) for (Animal a : animals) h = h * 31 + a.id + a.node * 5 + (a.next + 1);
         if (boats != null) for (Boat bt : boats) h = h * 31 + bt.id + bt.node * 3 + bt.user;
         if (ships != null) for (Ship sh : ships) h = h * 31 + sh.id + sh.node * 3 + sh.state * 7 + sh.load() * 11;
+        h = h * 31 + donkeys0 * 7 + donkeys1;
         return h;
     }
 
@@ -1796,7 +1897,12 @@ public class World implements Serializable {
         if (toolPrio1 == null) toolPrio1 = defaultPrio();
         if (toolAcc0 == null) toolAcc0 = new int[NTOOLS];
         if (toolAcc1 == null) toolAcc1 = new int[NTOOLS];
-        for (Building b : buildings.values()) b.grow();
+        for (Building b : buildings.values()) {
+            b.grow();
+            if (b.hNeed != null && b.hNeed.length < NWARES) b.hNeed = java.util.Arrays.copyOf(b.hNeed, NWARES);
+            if (b.hPull != null && b.hPull.length < NWARES) b.hPull = java.util.Arrays.copyOf(b.hPull, NWARES);
+        }
+        if (ships != null) for (Ship sh : ships) if (sh.cargo.length < NWARES) sh.cargo = java.util.Arrays.copyOf(sh.cargo, NWARES);
         if (producedTotal.length < NWARES) producedTotal = java.util.Arrays.copyOf(producedTotal, NWARES);
         if (!toolsGiven) {
             // alter Spielstand: neue Felder stehen auf 0 statt -1
@@ -2046,7 +2152,7 @@ public class World implements Serializable {
         if (!b.done) return cost(b.type, t) - b.got[t] - b.incoming[t];
         if (b.stopped) return 0;
         if (isMilitary(b.type)) {
-            if (t != WARE_GOLD) return 0;
+            if (t != WARE_GOLD && t != WARE_COIN) return 0;
             boolean trainable = false;
             for (int id : sol(b)) {
                 Settler x = settlers.get(id);
@@ -2055,6 +2161,14 @@ public class World implements Serializable {
             return trainable ? Math.max(0, 2 - b.stock[t] - b.incoming[t]) : 0;
         }
         if (t == WARE_BOAT) return b.type == B_FISH && wantsBoat(b) ? 1 : 0;
+        if (b.type == B_INN) {
+            if (t == WARE_BEER) return Math.max(0, 4 - b.stock[t] - b.incoming[t]);
+            if (t != WARE_BREAD && t != WARE_MEAT) return 0;
+            int have = b.stock[WARE_BREAD] + b.incoming[WARE_BREAD] + b.stock[WARE_MEAT] + b.incoming[WARE_MEAT];
+            return Math.max(0, 4 - have);
+        }
+        if (b.type == B_MARKET)
+            return b.tradeGiveP1 - 1 == t && b.tradeTakeP1 > 0 && marketOk(b) ? Math.max(0, 6 - b.stock[t] - b.incoming[t]) : 0;
         int[] in = RECIPE_IN[b.type];
         if (in.length == 0) return 0;
         if (isMine(b.type)) {
@@ -2283,6 +2397,7 @@ public class World implements Serializable {
     void backHome(Settler s) {
         settlers.remove(s.id);
         if (s.job == J_SOLDIER) putSoldier(s.player, s.rank);
+        else if (s.job == J_CARRIER && s.donkey) addDonkeys(s.player, 1);
         else if (s.job == J_CARRIER) addPool(s.player, 1);
         else profs(s.player)[s.job]++;
     }
@@ -3014,7 +3129,7 @@ public class World implements Serializable {
         float step = trainTick;
         trainTick = 0;
         for (Building b : buildings.values()) {
-            if (!b.done || !isMilitary(b.type) || b.stopped || b.stock[WARE_GOLD] <= 0) continue;
+            if (!b.done || !isMilitary(b.type) || b.stopped || b.stock[WARE_GOLD] <= 0 && b.stock[WARE_COIN] <= 0) continue;
             Settler low = null;
             for (int id : sol(b)) {
                 Settler x = settlers.get(id);
@@ -3022,9 +3137,11 @@ public class World implements Serializable {
             }
             if (low == null) continue;
             b.trainT += step;
-            if (b.trainT < 20f) continue;
+            boolean coin = b.stock[WARE_COIN] > 0;
+            if (b.trainT < (coin ? 10f : 20f)) continue;
             b.trainT = 0;
-            b.stock[WARE_GOLD]--;
+            if (coin) b.stock[WARE_COIN]--;
+            else b.stock[WARE_GOLD]--;
             low.rank++;
             low.hp = maxHp(low.rank);
             ev(E_CLINK, b.node);
@@ -3549,10 +3666,11 @@ public class World implements Serializable {
             }
         }
         for (Road r : roads.values()) {
-            boolean needHelper = r.level >= 2 && (r.helper == 0 || !settlers.containsKey(r.helper)) && r.carrier >= 0;
             int pl = r.player;
+            boolean needHelper = (r.level >= 2 || r.level >= 1 && donkeys(pl) > 0) && (r.helper == 0 || !settlers.containsKey(r.helper)) && r.carrier >= 0;
+            boolean useDonkey = needHelper && donkeys(pl) > 0;
             Building h = hqB(pl);
-            if ((r.carrier >= 0 && !needHelper) || pool(pl) <= 0 || h == null) continue;
+            if ((r.carrier >= 0 && !needHelper) || !useDonkey && (pool(pl) <= 0 || needHelper && r.level < 2) || h == null) continue;
             int mid = r.path.length / 2;
             if (needHelper && mid > 1) mid--;
             int[] p = null;
@@ -3587,7 +3705,10 @@ public class World implements Serializable {
                 r.helper = s.id;
                 s.helper = true;
             } else r.carrier = s.id;
-            addPool(pl, -1);
+            if (useDonkey) {
+                s.donkey = true;
+                addDonkeys(pl, -1);
+            } else addPool(pl, -1);
             roadVer++; // Wege mit Träger werden bevorzugt
         }
     }
@@ -3700,14 +3821,15 @@ public class World implements Serializable {
         if (poolT >= 20f) {
             poolT = 0;
             for (int pl = 0; pl < players; pl++) {
-                if (pool(pl) < POOL_MAX) {
-                    addPool(pl, 1);
-                    if (pool(pl) == POOL_MAX) {
+                int max = poolMax(pl);
+                if (pool(pl) < max) {
+                    addPool(pl, Math.min(max - pool(pl), newSettlers(pl)));
+                    if (pool(pl) >= max) {
                         float last = pl == 0 ? sixT0 : sixT1;
                         if (time - last > 300f || last == 0) {
                             if (pl == 0) sixT0 = time;
                             else sixT1 = time;
-                            msg("Six-seven! Das Lager ist voll – 67 freie Siedler", hqB(pl).node, pl);
+                            msg(max == POOL_MAX ? "Six-seven! Das Lager ist voll – 67 freie Siedler" : "Das Lager ist voll – " + max + " freie Siedler", hqB(pl).node, pl);
                         }
                     }
                 }
@@ -3772,7 +3894,16 @@ public class World implements Serializable {
                         if (w.res < 0) route(w, f);
                     }
         }
+        int sea = season();
+        if (sea != lastSeason) {
+            if (lastSeason >= 0)
+                for (int pl = 0; pl < players; pl++)
+                    msg(sea == 3 ? "Der Winter kommt: Felder und Bäume wachsen nicht, Fischer fangen langsamer. Leg Vorräte an!"
+                            : "Jetzt ist " + SEASONS[sea] + ".", hqB(pl).node, pl);
+            lastSeason = sea;
+        }
         growTick += dt;
+        if (growTick >= 1f && winter()) growTick = 0;
         if (growTick >= 1f) {
             for (int n = 0; n < N; n++) {
                 if (obj[n] == O_TREE && objVal[n] < 3) {
@@ -4103,6 +4234,36 @@ public class World implements Serializable {
                 int out = RECIPE_OUT[b.type];
                 if (out == -2) out = b.making;
                 if (out == -3) out = b.produced % 2 == 0 ? WARE_SWORD : WARE_SHIELD;
+                if (out == -5) {
+                    // Katapult: Stein auf das nächste feindliche Militärgebäude
+                    b.produced++;
+                    Building tg = catapultTarget(b);
+                    if (tg != null) {
+                        boolean hit = rng.nextFloat() < 0.7f;
+                        if (shots == null) shots = new ArrayList<>();
+                        shots.add(new float[]{b.node, tg.node, time, hit ? 1 : 0});
+                        ev(E_CLINK, b.node);
+                        if (hit) catapultHit(b, tg);
+                    }
+                    out = -1;
+                }
+                if (out == -6) {
+                    // Wirtshaus: die Leute feiern – Betriebe im Umkreis arbeiten schneller
+                    b.produced++;
+                    b.innUntil = Math.max(b.innUntil, time) + 60f;
+                    if (b.innUntil > time + 180f) b.innUntil = time + 180f;
+                    out = -1;
+                }
+                if (out == -7) {
+                    b.produced++;
+                    addDonkeys(b.player, 1);
+                    if (donkeys(b.player) == 1) msg("Der erste Esel ist da! Er hilft auf vollen Wegen beim Tragen.", b.node, b.player);
+                    out = -1;
+                }
+                if (out == -8) {
+                    b.produced++;
+                    out = b.making >= 0 && b.making < NWARES ? b.making : -1;
+                }
                 if (out == -4) {
                     // Werft: ein Stück Schiff mehr
                     b.produced++;
@@ -4152,6 +4313,16 @@ public class World implements Serializable {
     // ---------------- Arbeit im Haus ----------------
 
     private String missingInput(Building b) {
+        if (b.type == B_INN) {
+            if (b.stock[WARE_BEER] <= 0) return "Bier";
+            if (b.stock[WARE_BREAD] <= 0 && b.stock[WARE_MEAT] <= 0) return "Brot oder Fleisch";
+            return null;
+        }
+        if (b.type == B_MARKET) {
+            if (b.tradeGiveP1 <= 0 || b.tradeTakeP1 <= 0) return "eine Tausch-Einstellung (Markt antippen)";
+            if (b.stock[b.tradeGiveP1 - 1] < 2) return "2 " + WARE_PLURAL[b.tradeGiveP1 - 1];
+            return null;
+        }
         int[] in = RECIPE_IN[b.type];
         if (in.length == 0) return null;
         if (isMine(b.type)) {
@@ -4173,6 +4344,24 @@ public class World implements Serializable {
             b.status = "Wartet auf " + miss;
             b.problem = true;
             s.timer = 1f;
+            return;
+        }
+        if (b.type == B_CATAPULT && catapultTarget(b) == null) {
+            b.status = "Kein Gegner in Reichweite – wartet";
+            b.problem = false;
+            s.timer = 3f;
+            return;
+        }
+        if (b.type == B_MARKET && !marketOk(b)) {
+            b.status = "Genug getauscht – macht Pause (hält 10 " + WARE_PLURAL[b.tradeGiveP1 - 1] + " zurück, höchstens 30 " + WARE_PLURAL[b.tradeTakeP1 - 1] + ")";
+            b.problem = false;
+            s.timer = 4f;
+            return;
+        }
+        if (b.type == B_DONKEY && donkeys(b.player) >= 12) {
+            b.status = "Genug Esel im Stall (12) – macht Pause";
+            b.problem = false;
+            s.timer = 4f;
             return;
         }
         if (b.type == B_SHIPYARD && shipsEnough(b.player)) {
@@ -4221,10 +4410,17 @@ public class World implements Serializable {
                     b.stock[WARE_LOG]--;
                 }
             }
-            for (int x : RECIPE_IN[b.type]) b.stock[x]--;
+            if (b.type == B_INN) {
+                b.stock[WARE_BEER]--;
+                if (b.stock[WARE_BREAD] > 0 && (b.produced % 2 == 0 || b.stock[WARE_MEAT] <= 0)) b.stock[WARE_BREAD]--;
+                else b.stock[WARE_MEAT]--;
+            } else if (b.type == B_MARKET) {
+                b.stock[b.tradeGiveP1 - 1] -= 2;
+                b.making = b.tradeTakeP1 - 1;
+            } else for (int x : RECIPE_IN[b.type]) b.stock[x]--;
         }
         s.state = S_SAW;
-        s.timer = (b.type == B_SAW && b.making == WARE_BOAT ? 14f : RECIPE_TIME[b.type]) / s.tempo();
+        s.timer = (b.type == B_SAW && b.making == WARE_BOAT ? 14f : RECIPE_TIME[b.type]) / s.tempo() * (innBoost(b) ? 0.8f : 1f);
         s.workPhase = 0;
         b.status = b.type == B_TOOLS ? "Macht " + TOOL_ART[b.making - FIRST_TOOL] + " " + WARE_NAMES[b.making]
                 : b.type == B_ARMORY ? (b.produced % 2 == 0 ? "Schmiedet ein Schwert" : "Schmiedet einen Schild")
@@ -4331,12 +4527,36 @@ public class World implements Serializable {
     private float workTime(Settler s) {
         switch (s.job) {
             case J_FORESTER: return 3.5f;
-            case J_FISHER: return 6f;
+            case J_FISHER: return winter() ? 12f : 6f;
             case J_HUNTER: return 2.2f;
             case J_FARMER: return s.aux == 1 ? 4f : 3f;
             case J_SCOUT: return 2f;
             default: return 5f;
         }
+    }
+
+    /** Katapult trifft: ein Soldat im Ziel fällt */
+    private void catapultHit(Building c, Building t) {
+        Settler weak = null;
+        for (int id : sol(t)) {
+            Settler x = settlers.get(id);
+            if (x != null && x.state == S_INSIDE && x.home == t.id && (weak == null || x.rank < weak.rank)) weak = x;
+        }
+        if (weak != null) {
+            sol(t).remove((Integer) weak.id);
+            settlers.remove(weak.id);
+            msg("Katapult-Treffer! In der " + B_NAMES[t.type] + " fällt ein Soldat.", t.node, c.player);
+            msg("Ein Stein vom Katapult trifft deine " + B_NAMES[t.type] + " – ein Soldat fällt!", t.node, t.player);
+        } else if (isHq(t)) {
+            int[] r = ranks(t.player);
+            for (int k = 0; k < 5; k++)
+                if (r[k] > 0) {
+                    r[k]--;
+                    msg("Ein Stein vom Katapult trifft dein Hauptquartier – ein Soldat fällt!", t.node, t.player);
+                    break;
+                }
+        }
+        ev(E_CLASH, t.node);
     }
 
     private void finishWork(Settler s, Building b) {

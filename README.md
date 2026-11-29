@@ -70,3 +70,13 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Expedition: Hafen antippen → „Expedition vorbereiten“ (Hafen holt 5 Bretter, 5 Steine und ein Schiff) → „Expedition losschicken“ → mit Pfeilen von Anlegestelle zu Anlegestelle fahren → „Hafen hier bauen“ → dort entsteht ein neuer Hafen mit eigenem Land
 - Neuer Kartentyp „Karibik“: Inselwelt ohne Sandbänke
 - 7 Missionen mit festen Karten und Aufträgen (Menü → „Missionen“), Fortschritt oben links, geschaffte Missionen bekommen einen Haken
+
+## Update 19 – Dorf, Katapult und Jahreszeiten
+- Katapult (Militär): wirft Steine auf feindliche Wachgebäude im Umkreis von 16 Schritten, ein Treffer wirft einen Soldaten heraus
+- Brauerei (Getreide + Wasser → Bier) und Wirtshaus (Bier + Brot oder Fleisch): Betriebe im Umkreis arbeiten 20 % schneller, solange gefeiert wird
+- Eselzucht (Getreide + Wasser → Esel): Esel helfen auf vollen Wegen als zweiter Träger
+- Münzprägerei (Gold + Kohle → Münzen): Soldaten lernen mit Münzen doppelt so schnell
+- Markt: tauscht 2 gegen 1, mit Vorrat-Bremse
+- Kapelle: je Kapelle mehr Siedler und 10 Plätze mehr für freie Siedler
+- Mehr Einwohner: je Hauptquartier, Lagerhaus, Hafen und Kapelle alle 20 Sekunden ein Siedler
+- Jahreszeiten (je 8 Minuten): im Winter Schnee, Felder und Bäume wachsen nicht, Fischer fangen langsamer

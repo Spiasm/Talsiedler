@@ -2207,6 +2207,18 @@ public class World implements Serializable {
         return concat(p, b.node);
     }
 
+    /** Weg vom Hauptquartier zu einer Fahne – auf Inseln: mit dem Schiff zum Inselhafen, dann zu Fuß */
+    int[] pathToFlag(int pl, int flagId) {
+        int[] p = netPath(hqB(pl).flag, flagId);
+        if (p != null || !hasShip(pl)) return p;
+        for (Building h : buildings.values()) {
+            if (h.player != pl || h.type != B_HARBOR || !h.done) continue;
+            int[] q = netPath(h.flag, flagId);
+            if (q != null) return concat(new int[]{h.node}, q);
+        }
+        return null;
+    }
+
     boolean hasShip(int pl) {
         if (ships != null) for (Ship sh : ships) if (sh.player == pl) return true;
         return false;
@@ -2271,9 +2283,9 @@ public class World implements Serializable {
             msg("Kein Geologe: es fehlt ein Hammer oder freie Siedler", f.node, pl);
             return false;
         }
-        int[] p = netPath(h.flag, f.id);
+        int[] p = pathToFlag(pl, f.id);
         if (p == null) {
-            msg("Der Geologe findet keinen Weg zu dieser Fahne", f.node, pl);
+            msg("Der Geologe findet keinen Weg zu dieser Fahne" + (hasShip(pl) ? "" : " (auf eine Insel nur mit Schiff und Hafen)"), f.node, pl);
             return false;
         }
         takeWorker(pl, J_GEOLOGIST);
@@ -3351,9 +3363,9 @@ public class World implements Serializable {
             msg("Kein Späher: es fehlen freie Siedler", f.node, pl);
             return false;
         }
-        int[] p = netPath(h.flag, f.id);
+        int[] p = pathToFlag(pl, f.id);
         if (p == null) {
-            msg("Der Späher findet keinen Weg zu dieser Fahne", f.node, pl);
+            msg("Der Späher findet keinen Weg zu dieser Fahne" + (hasShip(pl) ? "" : " (auf eine Insel nur mit Schiff und Hafen)"), f.node, pl);
             return false;
         }
         takeWorker(pl, J_SCOUT);

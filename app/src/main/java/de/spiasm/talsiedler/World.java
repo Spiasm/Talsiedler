@@ -865,6 +865,7 @@ public class World implements Serializable {
         ships = new ArrayList<>();
         profs0 = new int[NJ];
         profs1 = new int[NJ];
+        startHelpers();
         toolPrio0 = defaultPrio();
         toolPrio1 = defaultPrio();
         toolAcc0 = new int[NTOOLS];
@@ -1130,6 +1131,21 @@ public class World implements Serializable {
     }
 
     // ---------------- Spieler-Vorräte ----------------
+
+    /** wurden Start-Geologe und Start-Späher schon vergeben? (alte Spielstände bekommen sie einmal nachgeliefert) */
+    boolean helpersGiven;
+
+    /** Zu Beginn: je Spieler mindestens 1 Geologe und 1 Späher (zusätzlich, ohne Werkzeug) */
+    private void startHelpers() {
+        helpersGiven = true;
+        for (int pl = 0; pl < 2; pl++)
+            for (int job : new int[]{J_GEOLOGIST, J_SCOUT}) {
+                int have = profs(pl)[job];
+                if (settlers != null)
+                    for (Settler x : settlers.values()) if (x.player == pl && x.job == job) have++;
+                if (have == 0) profs(pl)[job]++;
+            }
+    }
 
     public int[] profs(int pl) {
         return pl == 0 ? profs0 : profs1;
@@ -1768,6 +1784,7 @@ public class World implements Serializable {
         // Stufe 3 nachrüsten
         if (profs0.length < NJ) profs0 = java.util.Arrays.copyOf(profs0, NJ);
         if (profs1.length < NJ) profs1 = java.util.Arrays.copyOf(profs1, NJ);
+        if (!helpersGiven) startHelpers();
         if (producedTotal.length < NWARES) producedTotal = java.util.Arrays.copyOf(producedTotal, NWARES);
         for (Building b : buildings.values()) {
             b.grow();

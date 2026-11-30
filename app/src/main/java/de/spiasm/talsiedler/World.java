@@ -235,6 +235,10 @@ public class World implements Serializable {
     int lastSeason = -1;
     public boolean missionWon;
     float missionT;
+    /** Spielzeit (s), als die Mission geschafft war */
+    public float missionWonT;
+    /** Vorsprung des Computergegners (Mission), 0 = keiner */
+    public int aiBonus;
 
     public static class Boat implements Serializable {
         private static final long serialVersionUID = 1L;
@@ -403,7 +407,10 @@ public class World implements Serializable {
         int n = 0;
         for (Building b : buildings.values())
             if (b.player == pl && (isStorage(b) || b.type == B_CHAPEL && b.done)) n++;
-        return Math.max(1, n);
+        n = Math.max(1, n);
+        // Schwer und Albtraum: der Computer bekommt schneller Leute
+        if (pl == 1 && ai >= 3) n = (ai >= 4 ? n * 2 + 1 : n + 1) + aiBonus;
+        return n;
     }
 
     /** höchstens so viele freie Siedler: jede Kapelle erlaubt 10 mehr */
@@ -650,7 +657,7 @@ public class World implements Serializable {
         return ranks1;
     }
 
-    void putSoldier(int pl, int rank) {
+    public void putSoldier(int pl, int rank) {
         ranks(pl)[Math.max(0, Math.min(4, rank))]++;
         addSoldiers(pl, 1);
     }
@@ -2443,7 +2450,7 @@ public class World implements Serializable {
         if (d != null && !isHq(d)) d.incoming[type]++;
         w.flag = f.id;
         f.wares.add(w);
-        producedTotal[type]++;
+        if (f.player == 0) producedTotal[type]++;
         route(w, f);
     }
 
@@ -4194,6 +4201,7 @@ public class World implements Serializable {
                 missionT = 0;
                 if (Missions.done(this, mission - 1)) {
                     missionWon = true;
+                    missionWonT = time;
                     msg("Mission geschafft: " + Missions.LIST[mission - 1].name + "!", hqB(0).node, 0);
                 }
             }

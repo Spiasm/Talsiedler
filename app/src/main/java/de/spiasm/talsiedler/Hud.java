@@ -44,6 +44,13 @@ public class Hud {
         default void setMissionDone(int i) {
         }
 
+        default int missionStars(int i) {
+            return 0;
+        }
+
+        default void setMissionStars(int i, int stars) {
+        }
+
         /** 0 = allein, 1 = Gastgeber, 2 = Gast */
         int role();
 
@@ -1021,7 +1028,7 @@ public class Hud {
         boolean solo = host.role() == 0;
         button(c, bx2, y0, bw, bh, "Neues Spiel", 0xFF8D3A2A, solo, () -> confirmNew = true);
         y0 += bh + gap;
-        button(c, bx, y0, bw, bh, "Missionen", 0xFF0E6E80, host.role() == 0, () -> { win = WIN_MISSIONS; menu = false; missionPick = -1; });
+        button(c, bx, y0, bw, bh, "Missionen", 0xFF0E6E80, host.role() == 0, () -> { win = WIN_MISSIONS; menu = false; missionPick = -1; chapter = nextChapter(); });
         button(c, bx2, y0, bw, bh, "Beenden", 0xFF5D4037, true, () -> {
             menu = false;
             host.quit();
@@ -1068,10 +1075,11 @@ public class Hud {
         button(c, x, y, in, bh, "Allein aufbauen (ohne Gegner)", 0xFF2E7D32, true, () -> startNew(0));
         y += bh + 30 * u;
         text(c, "Gegen den Computer (Rot):", x, y - 8 * u, 17 * u, 0xFF6D5A44, true, Paint.Align.LEFT);
-        float tw3 = (in - 2 * gap) / 3;
+        float tw3 = (in - 3 * gap) / 4;
         button(c, x, y, tw3, bh, "Leicht", 0xFF8D6E4A, true, () -> startNew(1));
         button(c, x + tw3 + gap, y, tw3, bh, "Mittel", 0xFFB26A00, true, () -> startNew(2));
         button(c, x + 2 * (tw3 + gap), y, tw3, bh, "Schwer", 0xFFB71C1C, true, () -> startNew(3));
+        button(c, x + 3 * (tw3 + gap), y, tw3, bh, "Albtraum", 0xFF4A0E0E, true, () -> startNew(4));
         button(c, x, r.bottom - bh - 16 * u, in, bh, "Abbrechen", 0xFF6D5A44, true, () -> confirmNew = false);
     }
 
@@ -1447,7 +1455,7 @@ public class Hud {
     }
 
     private boolean missionSmall, alarm;
-    private int missionSeen, missionPick = -1;
+    private int missionSeen, missionPick = -1, chapter = -1;
 
     private void missionWonBox(Canvas c, int vw, int vh) {
         Missions.M m = Missions.LIST[w.mission - 1];
@@ -1456,7 +1464,9 @@ public class Hud {
         box(c, rect(r.left + 6 * u, r.top + 8 * u, r.right + 6 * u, r.bottom + 8 * u), 0x66000000, 20 * u);
         box(c, r, 0xF2E9DCC0, 20 * u);
         text(c, "Mission geschafft!", vw / 2f, r.top + 70 * u, 44 * u, 0xFF2E7D32, true, Paint.Align.CENTER);
-        text(c, "„" + m.name + "“ – alle Aufträge erfüllt.", vw / 2f, r.top + 112 * u, 20 * u, 0xFF3B2A1A, false, Paint.Align.CENTER);
+        final int st = Missions.stars(w.mission - 1, w.missionWonT);
+        text(c, "„" + m.name + "“ – geschafft in " + (int) (w.missionWonT / 60) + " min  " + "★★★".substring(0, st) + "☆☆☆".substring(st),
+                vw / 2f, r.top + 112 * u, 20 * u, 0xFF3B2A1A, false, Paint.Align.CENTER);
         int next = w.mission;
         text(c, next < Missions.LIST.length ? "Nächste Mission im Menü: „" + Missions.LIST[next].name + "“. Du kannst auch hier weiterspielen."
                 : "Das war die letzte Mission. Respekt!", vw / 2f, r.top + 146 * u, 16 * u, 0xFF6D5A44, false, Paint.Align.CENTER);
@@ -1464,6 +1474,7 @@ public class Hud {
         btns.add(new Btn(rect(0, 0, vw, vh), () -> { }, null));
         button(c, vw / 2f - 110 * u, r.bottom - 66 * u, 220 * u, 50 * u, "Super!", 0xFF2E7D32, true, () -> {
             host.setMissionDone(mi - 1);
+            host.setMissionStars(mi - 1, st);
             missionSeen = mi;
         });
     }
@@ -1507,6 +1518,11 @@ public class Hud {
                 x, y, in, 14 * u, 0xFF6D5A44);
     }
 
+    private int nextChapter() {
+        for (int i = 0; i < Missions.LIST.length; i++) if (!host.missionDone(i)) return Missions.chapterOf(i);
+        return Missions.CHAPTERS.length - 1;
+    }
+
     /** Missions-Auswahl */
     private void missionsWin(Canvas c, int vw, int vh) {
         RectF r = window(c, vw, vh, 900 * u, 660 * u, "Missionen");
@@ -1518,6 +1534,7 @@ public class Hud {
             text(c, (mi + 1) + ". " + m.name, x, y + 10 * u, 26 * u, dark, true, Paint.Align.LEFT);
             y = wrap(c, World.MAP_NAMES[m.type] + ", " + m.size + "×" + m.size + ", " + Missions.aiName(m.ai), x, y + 40 * u, in, 17 * u, 0xFF6D5A44);
             y = wrap(c, m.story, x, y + 8 * u, in, 18 * u, dark) + 8 * u;
+            y = wrap(c, "Richtzeit für 3 Sterne: " + m.par + " Minuten" + (m.bonus > 0 ? ".  Der Gegner startet mit Vorsprung." : "."), x, y, in, 15 * u, 0xFF8D6E4A) + 4 * u;
             text(c, "Aufträge:", x, y + 6 * u, 18 * u, dark, true, Paint.Align.LEFT);
             y += 30 * u;
             for (int[] g : m.goals) {
@@ -1534,19 +1551,33 @@ public class Hud {
             });
             return;
         }
-        y = wrap(c, "Jede Mission hat eine feste Karte und Aufträge. Tippe eine an.", x, y, in, 16 * u, 0xFF6D5A44) + 4 * u;
+        float tg = 8 * u, tw = (in - 3 * tg) / 4;
+        for (int k = 0; k < Missions.CHAPTERS.length; k++) {
+            final int kk = k;
+            boolean open = k == 0 || host.missionDone(Missions.CHAPTERS[k][0] - 1) || host.missionDone(Missions.CHAPTERS[k][0]);
+            button(c, x + k * (tw + tg), y - 8 * u, tw, 44 * u, "Kapitel " + Missions.CHAPTER_NAMES[k], chapter == k ? 0xFF1565C0 : open ? 0xFFA8957A : 0xFFCFC3B0, true,
+                    () -> chapter = kk);
+        }
+        y += 48 * u;
         float rh = 64 * u;
-        for (int i = 0; i < Missions.LIST.length; i++) {
+        int[] ch = Missions.CHAPTERS[Math.max(0, Math.min(Missions.CHAPTERS.length - 1, chapter))];
+        for (int i = ch[0]; i < ch[0] + ch[1] && i < Missions.LIST.length; i++) {
             final int mi = i;
             Missions.M m = Missions.LIST[i];
             boolean done = host.missionDone(i);
+            boolean open = i == 0 || done || host.missionDone(i - 1);
             RectF rr = rect(x, y, x + in, y + rh - 8 * u);
-            box(c, rr, done ? 0xFFE3F0D8 : 0xFFF7EEDA, 12 * u);
-            text(c, (done ? "✓ " : "") + (i + 1) + ". " + m.name, x + 18 * u, y + 25 * u, 19 * u, done ? 0xFF2E7D32 : dark, true, Paint.Align.LEFT);
-            text(c, World.MAP_NAMES[m.type] + " · " + m.size + "×" + m.size + " · " + Missions.aiName(m.ai), x + 18 * u, y + 46 * u, 14 * u, 0xFF6D5A44, false, Paint.Align.LEFT);
-            btns.add(new Btn(rr, () -> missionPick = mi, m.name));
+            box(c, rr, done ? 0xFFE3F0D8 : open ? 0xFFF7EEDA : 0xFFE0D8CA, 12 * u);
+            text(c, (done ? "✓ " : open ? "" : "🔒 ") + (i + 1) + ". " + m.name, x + 18 * u, y + 25 * u, 19 * u, done ? 0xFF2E7D32 : open ? dark : 0xFF9E8E78, true, Paint.Align.LEFT);
+            text(c, World.MAP_NAMES[m.type] + " · " + m.size + "×" + m.size + " · " + Missions.aiName(m.ai) + (m.bonus > 0 ? " mit Vorsprung" : ""),
+                    x + 18 * u, y + 46 * u, 14 * u, 0xFF6D5A44, false, Paint.Align.LEFT);
+            int st = host.missionStars(i);
+            if (done) text(c, "★★★".substring(0, Math.max(1, Math.min(3, st))) + "☆☆☆".substring(Math.max(1, Math.min(3, st))), rr.right - 16 * u, y + 34 * u, 24 * u, 0xFFE0A000, true, Paint.Align.RIGHT);
+            else if (!open) text(c, "erst die Mission davor schaffen", rr.right - 16 * u, y + 34 * u, 14 * u, 0xFF9E8E78, false, Paint.Align.RIGHT);
+            if (open) btns.add(new Btn(rr, () -> missionPick = mi, m.name));
             y += rh;
         }
+        wrap(c, "Sterne: ★★★ in der Richtzeit, ★★ bis anderthalbfach, ★ langsamer.", x, r.bottom - 34 * u, in, 14 * u, 0xFF6D5A44);
     }
 
     private void messages(Canvas c) {

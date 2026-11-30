@@ -158,6 +158,7 @@ public class MainActivity extends Activity implements Hud.Host, BtLink.Listener 
         if (m.ai > 0) {
             w = new World(m.seed, 2, 4, m.type, m.size);
             w.ai = m.ai;
+            w.aiBonus = m.bonus;
         } else w = new World(m.seed, 1, 0, m.type, m.size);
         w.mission = i + 1;
         view.hud.me = 0;
@@ -175,6 +176,16 @@ public class MainActivity extends Activity implements Hud.Host, BtLink.Listener 
     @Override
     public void setMissionDone(int i) {
         prefs.edit().putInt("missions", prefs.getInt("missions", 0) | (1 << i)).apply();
+    }
+
+    @Override
+    public int missionStars(int i) {
+        return prefs.getInt("mstars" + i, missionDone(i) ? 1 : 0);
+    }
+
+    @Override
+    public void setMissionStars(int i, int stars) {
+        if (stars > missionStars(i)) prefs.edit().putInt("mstars" + i, stars).apply();
     }
 
     @Override

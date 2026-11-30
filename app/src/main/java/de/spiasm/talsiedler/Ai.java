@@ -19,6 +19,8 @@ final class Ai implements Serializable {
 
     private float t, attackT;
     private int step;
+    /** Albtraum/Mission: Startvorsprung schon gegeben? */
+    private boolean boosted;
     private final Random r = new Random(4711);
     private final HashSet<Integer> bad = new HashSet<>();
 
@@ -34,27 +36,80 @@ final class Ai implements Serializable {
             {World.B_BAKERY, 2}, {World.B_STORE, 1}, {World.B_COAL, 3}, {World.B_GRANITE, 1}, {World.B_FARM, 4},
     };
 
+    /** Härtere Gegner bauen nach diesem Plan: früher Waffen, Gold und Münzen */
+    private static final int[][] PLAN_HARD = {
+            {World.B_WOOD, 2}, {World.B_QUARRY, 1}, {World.B_SAW, 1}, {World.B_ARMORY, 1}, {World.B_FOREST, 1}, {World.B_FISH, 1},
+            {World.B_HUNT, 1}, {World.B_WOOD, 3}, {World.B_STORE, 1}, {World.B_WELL, 1}, {World.B_FARM, 2}, {World.B_FISH, 2},
+            {World.B_MILL, 1}, {World.B_BAKERY, 1}, {World.B_PIGS, 1}, {World.B_BUTCHER, 1}, {World.B_SAW, 2}, {World.B_COAL, 1},
+            {World.B_IRON, 1}, {World.B_SMELTER, 1}, {World.B_CHAPEL, 1}, {World.B_TOOLS, 1}, {World.B_FOREST, 2}, {World.B_FARM, 4},
+            {World.B_WELL, 2}, {World.B_HUNT, 2}, {World.B_QUARRY, 2}, {World.B_COAL, 2}, {World.B_GOLD, 1}, {World.B_MINT, 1},
+            {World.B_BAKERY, 2}, {World.B_MILL, 2}, {World.B_IRON, 2}, {World.B_ARMORY, 2}, {World.B_SMELTER, 2}, {World.B_STORE, 2},
+            {World.B_BREWERY, 1}, {World.B_INN, 1}, {World.B_FISH, 3}, {World.B_FARM, 6}, {World.B_PIGS, 2}, {World.B_BUTCHER, 2},
+            {World.B_WELL, 3}, {World.B_COAL, 3}, {World.B_WOOD, 4}, {World.B_FOREST, 3}, {World.B_CHAPEL, 2}, {World.B_DONKEY, 1},
+            {World.B_COAL, 4}, {World.B_IRON, 3}, {World.B_SMELTER, 3}, {World.B_ARMORY, 3}, {World.B_GOLD, 2}, {World.B_GRANITE, 1},
+            {World.B_STORE, 3}, {World.B_WOOD, 5}, {World.B_FOREST, 4},
+    };
+
+
+
+    /** Stufe: 1 leicht, 2 mittel, 3 schwer, 4 Albtraum */
+    private static int lv(World w) {
+        return Math.max(1, Math.min(4, w.ai));
+    }
+
+    /** Startvorsprung: Albtraum immer, dazu was die Mission verlangt */
+    private void boost(World w, World.Building h) {
+        boosted = true;
+        int extra = w.aiBonus + (lv(w) >= 4 ? 2 : 0);
+        if (extra <= 0) return;
+        h.stock[World.WARE_BOARD] += 20 * extra;
+        h.stock[World.WARE_STONE] += 20 * extra;
+        h.stock[World.WARE_FISH] += 20 * extra;
+        h.stock[World.WARE_BREAD] += 20 * extra;
+        h.stock[World.WARE_MEAT] += 10 * extra;
+        h.stock[World.WARE_COAL] += 6 * extra;
+        h.stock[World.WARE_IRON] += 4 * extra;
+        h.stock[World.WARE_GOLD] += 3 * extra;
+        h.stock[World.T_PICK] += extra;
+        h.stock[World.T_AXE] += extra;
+        h.stock[World.T_HAMMER] += extra;
+        for (int i = 0; i < 4 * extra; i++) w.putSoldier(pl, i % 3 == 2 ? 2 : i % 3);
+    }
+
     void tick(World w, float dt) {
         t += dt;
-        float iv = w.ai == 1 ? 4f : w.ai == 2 ? 2.5f : 1.6f;
+        int lv = lv(w);
+        float iv = lv == 1 ? 4f : lv == 2 ? 2.5f : lv == 3 ? 1.2f : 0.8f;
         if (t < iv) return;
         t = 0;
         step++;
         World.Building h = w.hqB(pl);
         if (h == null) return;
+        if (!boosted) boost(w, h);
+        if (lv >= 3 && step % 20 == 5) milSettings(w);
         if (step % 4 == 0) connectLoose(w);
         if (step % 15 == 7) cleanup(w);
         if (step % 10 == 3) toolPlan(w);
         if (w.combat()) {
             attackT += iv;
-            float first = w.ai == 1 ? 2400 : w.ai == 2 ? 1500 : 900;
-            float every = w.ai == 1 ? 150 : w.ai == 2 ? 90 : 55;
+            float first = lv == 1 ? 2400 : lv == 2 ? 1500 : lv == 3 ? 600 : 420;
+            float every = lv == 1 ? 150 : lv == 2 ? 90 : lv == 3 ? 35 : 22;
             if (w.time > first && attackT >= every) {
                 attackT = 0;
-                tryAttack(w);
+                World.Building first1 = tryAttack(w, null);
+                if (lv >= 3 && first1 != null) tryAttack(w, first1);
             }
         }
         build(w);
+        if (lv >= 4) build(w);
+    }
+
+    /** Schwer/Albtraum: innen wenige Soldaten, an der Grenze halb, am Feind voll und die Starken */
+    private void milSettings(World w) {
+        int[][] want = {{0, 2}, {2, 0}, {4, 1}};
+        for (int z = 0; z < 3; z++)
+            if (w.milFill(pl)[z] != want[z][0] || w.milPref(pl)[z] != want[z][1])
+                w.apply(new int[]{World.C_MILZONE, pl, z, want[z][0] | (want[z][1] << 4)});
     }
 
     // ---------------- Bauen ----------------
@@ -73,9 +128,10 @@ final class Ai implements Serializable {
         World.Building h = w.hqB(pl);
         int boards = h.stock[World.WARE_BOARD];
         // Land erweitern
-        int wantMil = 1 + (int) (w.time / (w.ai == 1 ? 420 : w.ai == 2 ? 300 : 210));
-        wantMil = Math.min(wantMil, 16);
-        int maxMilSites = w.ai == 1 ? 1 : 2;
+        int lv = lv(w);
+        int wantMil = 1 + (int) (w.time / (lv == 1 ? 420 : lv == 2 ? 300 : lv == 3 ? 140 : 100));
+        wantMil = Math.min(wantMil, lv <= 2 ? 16 : lv == 3 ? 34 : 48);
+        int maxMilSites = lv == 1 ? 1 : lv == 2 ? 2 : lv == 3 ? 3 : 4;
         boolean soldiersLeft = w.soldiers(pl) > milSites || milDone + milSites < 3;
         if (soldiersLeft && milSites < maxMilSites && milDone + milSites < wantMil) {
             int type = World.B_GUARD;
@@ -84,13 +140,16 @@ final class Ai implements Serializable {
             else if (boards >= 8 && (nearEnemy || (milDone + milSites) % 3 == 2)) type = World.B_TOWER;
             if (place(w, type) || type != World.B_GUARD && place(w, World.B_GUARD)) return;
         }
-        int maxSites = w.ai == 1 ? 2 : w.ai == 2 ? 3 : 4;
+        // Schwer/Albtraum: Katapulte an der Front
+        if (lv >= 3 && w.combat() && boards >= 10 && cnt[World.B_CATAPULT] < (lv >= 4 ? 3 : 2) && w.time > 900
+                && step % 6 == 1 && enemyNear(w) && place(w, World.B_CATAPULT)) return;
+        int maxSites = lv == 1 ? 2 : lv == 2 ? 3 : lv == 3 ? 4 : 5;
         if (sites >= maxSites) return;
         // hungrige Minen: mehr Essen
         boolean hungry = false;
         for (World.Building b : w.buildings.values())
             if (b.player == pl && b.done && World.isMine(b.type) && b.status != null && b.status.startsWith("Wartet auf Nahrung")) hungry = true;
-        if (hungry && w.time > 900) {
+        if (hungry && w.time > (lv >= 3 ? 240 : 900)) {
             if (cnt[World.B_FARM] < 6 && place(w, World.B_FARM)) return;
             if (cnt[World.B_FARM] >= 3 && cnt[World.B_MILL] < 2 && place(w, World.B_MILL)) return;
             if (cnt[World.B_FARM] >= 3 && cnt[World.B_BAKERY] < 2 && place(w, World.B_BAKERY)) return;
@@ -98,7 +157,7 @@ final class Ai implements Serializable {
             if (cnt[World.B_FISH] < 4 && toolOk(w, World.B_FISH, cnt) && place(w, World.B_FISH)) return;
             if (cnt[World.B_HUNT] < 3 && toolOk(w, World.B_HUNT, cnt) && place(w, World.B_HUNT)) return;
         }
-        for (int[] it : PLAN) {
+        for (int[] it : lv >= 3 ? PLAN_HARD : PLAN) {
             if (cnt[it[0]] >= it[1]) continue;
             if (!toolOk(w, it[0], cnt)) continue;
             if (place(w, it[0])) return;
@@ -126,6 +185,7 @@ final class Ai implements Serializable {
             // Vorrat: von jedem Werkzeug eins auf Lager, Spitzhacke und Hammer zwei
             int t = World.FIRST_TOOL + i;
             int want = t == World.T_PICK || t == World.T_HAMMER ? 2 : 1;
+            if (lv(w) >= 3) want++;
             if (pr[i] != want) w.apply(new int[]{World.C_TOOLPRIO, pl, i, want});
         }
     }
@@ -260,7 +320,26 @@ final class Ai implements Serializable {
                     World.Building eh = w.hqB(1 - pl);
                     if (eh != null) toward = -World.dist(n, eh.node) * (w.ai == 1 ? 0.6f : 1.2f);
                 }
-                return outside + enemy * 2 + (w.ai == 3 ? enemy * 2 : 0) - dh * 0.1f + toward;
+                float extra = 0;
+                if (lv(w) >= 3) {
+                    int mnt = 0;
+                    for (int m : World.around(n, 7)) if (w.owner[m] != pl + 1 && w.terrain[m] == World.T_MOUNTAIN) mnt++;
+                    extra = enemy * 2 + Math.min(mnt, 12) * 0.5f + toward * 0.5f;
+                }
+                return outside + enemy * 2 - dh * 0.1f + toward + extra;
+            }
+            case World.B_CATAPULT: {
+                int best = 99;
+                for (World.Building b : w.buildings.values())
+                    if (b.player != pl && World.isMilitary(b.type)) best = Math.min(best, World.dist(b.node, n));
+                if (best > World.B_WORK_RADIUS[World.B_CATAPULT] - 2) return -1e9f;
+                return -best;
+            }
+            case World.B_CHAPEL:
+            case World.B_STORE: {
+                for (World.Building b : w.buildings.values())
+                    if (b.player == pl && w.isStorage(b) && World.dist(b.node, n) < 10) return -1e9f;
+                return -Math.abs(dh - 12);
             }
             default:
                 return -dh;
@@ -308,12 +387,13 @@ final class Ai implements Serializable {
 
     // ---------------- Angreifen ----------------
 
-    private void tryAttack(World w) {
+    private World.Building tryAttack(World w, World.Building skip) {
         World.Building target = null;
         int bestMargin = Integer.MIN_VALUE, send = 0;
-        int need = w.ai == 3 ? 1 : w.ai == 2 ? 2 : 3;
+        int lv = lv(w);
+        int need = lv == 4 ? 0 : lv == 3 ? 1 : lv == 2 ? 2 : 3;
         for (World.Building t : w.buildings.values()) {
-            if (t.player == pl || !w.canAttack(t, pl)) continue;
+            if (t.player == pl || t == skip || !w.canAttack(t, pl)) continue;
             int avail = w.attackersFor(t, pl);
             if (avail < 2) continue;
             int[] rk = w.insideRanks(t);
@@ -324,9 +404,11 @@ final class Ai implements Serializable {
             if (margin >= need && margin > bestMargin) {
                 bestMargin = margin;
                 target = t;
-                send = Math.min(avail, def * 2 + 2);
+                send = Math.min(avail, lv >= 3 ? def * 2 + 4 : def * 2 + 2);
+                if (lv >= 3 && World.isHq(t)) send = avail;
             }
         }
         if (target != null) w.apply(new int[]{World.C_ATTACK, pl, target.id, send});
+        return target;
     }
 }

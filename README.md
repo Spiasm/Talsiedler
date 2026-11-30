@@ -103,3 +103,9 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 ## Update 22 – Wüste
 - Sahara: Auch auf Sand darf gebaut werden – so kommt man in "Sand und Säbel" durch die Wüste zum Gegner
 - "Der Hafen ist leer geräumt" kommt nur noch einmal (und mit richtigem Artikel)
+
+## Update 23 – Mehr Missionen, stärkerer Gegner
+- 24 Missionen in 4 Kapiteln (Anfänge, Krieg, Wirtschaft, Meister), werden nacheinander freigeschaltet
+- Sterne je nach Zeit (Richtzeit für 3 Sterne), neue Aufträge: "durchhalten" und "Soldaten mit Rang …"
+- Neue Stufe "Albtraum"; "Schwer" und "Albtraum" planen öfter, sorgen zuerst für Essen, bauen Lager, Kapellen, Gold, Münzen, Waffen und Katapulte, greifen ab 7–10 Minuten an und oft
+- Missionsgegner können mit Vorsprung starten

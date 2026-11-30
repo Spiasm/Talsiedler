@@ -271,11 +271,15 @@ public class World implements Serializable {
         /** Hafen: per Expedition gegründet; was die Insel braucht / was der Heimathafen bestellt */
         public boolean expo;
         public int[] hNeed, hPull;
+        /** Gebäude wird übers Wasser aus diesem Hafen beliefert (Hafen-Id + 1, 0 = zu Fuß) */
+        public int portP1;
 
         /** Hafen: Expedition wird vorbereitet (bestellt Bretter, Steine und ein Schiff) */
         public boolean expoOrder;
         /** Wirtshaus: feiert bis zu dieser Spielzeit; Markt: Tausch (Ware + 1, 0 = aus) */
         public float innUntil;
+        /** Lager wird geräumt: nimmt nichts an und trägt alles (außer Soldaten) in andere Lager */
+        public boolean clearing;
         public int tradeGiveP1, tradeTakeP1;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
@@ -671,6 +675,87 @@ public class World implements Serializable {
     public static final String[] PREF_NAMES = {"gemischt", "stark", "schwach"};
     /** Militär-Einstellungen je Spieler: Füllung (0 = min … 4 = 100 %) und Wahl (0 gemischt, 1 stark, 2 schwach) je Bereich */
     public int[] milFill0, milPref0, milFill1, milPref1;
+    /** Einlagern: false = ins nächste Lager, true = gleichmäßig auf alle Lager verteilen */
+    public boolean storeEven0, storeEven1;
+    float clearT;
+
+    public boolean storeEven(int pl) {
+        return pl == 0 ? storeEven0 : storeEven1;
+    }
+
+    public int storeTotal(Building b) {
+        int n = 0;
+        for (int t = 0; t < NWARES; t++) n += b.stock[t];
+        return n;
+    }
+
+    /** Lager für eine Ware, die gerade niemand braucht: nächstes oder (gleichmäßig) das leerste */
+    int storageFor(Flag f) {
+        Route rt = dijkstra(f.id);
+        boolean even = storeEven(f.player);
+        int best = -1;
+        long bd = Long.MAX_VALUE;
+        for (Building b : buildings.values()) {
+            if (b.player != f.player || !isStorage(b) || b.clearing) continue;
+            Integer d = rt.dist.get(b.flag);
+            if (d == null) continue;
+            long key = even ? (long) storeTotal(b) * 100000L + d : d;
+            if (key < bd) {
+                bd = key;
+                best = b.id;
+            }
+        }
+        return best;
+    }
+
+    /** geräumte Lager: jede Sekunde ein paar Waren auf die Fahne legen, Ziel: anderes Lager */
+    private void clearStores(float dt) {
+        clearT += dt;
+        if (clearT < 1f) return;
+        clearT = 0;
+        for (Building b : new ArrayList<>(buildings.values())) {
+            if (!b.clearing || !isStorage(b)) continue;
+            Flag sf = flags.get(b.flag);
+            if (sf == null) continue;
+            int left = storeTotal(b);
+            if (left == 0) continue;
+            int dest = storageFor(sf);
+            if (dest < 0) {
+                b.clearing = false;
+                msg("Räumen geht nicht: Es gibt kein anderes erreichbares Lager.", b.node, b.player);
+                continue;
+            }
+            for (int k = 0, t = 0; k < 4 && sf.wares.size() < FLAG_CAP && t < NWARES; t++) {
+                if (b.stock[t] <= 0) continue;
+                b.stock[t]--;
+                Ware w = new Ware();
+                w.type = t;
+                w.dest = dest;
+                w.flag = sf.id;
+                sf.wares.add(w);
+                route(w, sf);
+                k++;
+                t--;
+            }
+            if (storeTotal(b) == 0) msg((isHq(b) ? "Das Hauptquartier" : "Das " + B_NAMES[b.type]) + " ist leer geräumt.", b.node, b.player);
+        }
+    }
+
+    /** Tafeln „hier ist nichts mehr“ rund um eine leere Mine */
+    void markEmpty(Building b) {
+        for (int m : around(b.node, B_WORK_RADIUS[b.type]))
+            if (terrain[m] == T_MOUNTAIN && (res[m] == 0 || resAmt[m] <= 0) && (obj[m] == O_NONE || obj[m] == O_FIELD)) {
+                sign[m] = 10;
+                signT[m] = time;
+            }
+    }
+
+    /** alle Minen abreißen, in denen nichts mehr zu holen ist */
+    public int emptyMines(int pl) {
+        int n = 0;
+        for (Building b : buildings.values()) if (b.player == pl && isMine(b.type) && b.done && findOre(b) < 0) n++;
+        return n;
+    }
     float zoneT;
 
     public int[] milFill(int pl) {
@@ -813,7 +898,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19, C_MILZONE = 20;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19, C_MILZONE = 20, C_STOREMODE = 21, C_CLEARSTORE = 22, C_CLEARMINES = 23;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -865,7 +950,7 @@ public class World implements Serializable {
             case C_EXPOHOME: {
                 Ship sh = shipById(c[2]);
                 if (sh == null || sh.player != pl || sh.state != SH_EXPO_WAIT) return false;
-                Building main = mainPort(pl);
+                Building main = portForShip(sh);
                 if (main == null) return false;
                 sh.expoSiteP1 = 0;
                 goTo(sh, main);
@@ -886,6 +971,26 @@ public class World implements Serializable {
                 if (h != null) for (int t = 0; t < NWARES; t++) h.stock[t] += sh.cargo[t];
                 java.util.Arrays.fill(sh.cargo, 0);
                 sh.state = SH_IDLE;
+                return true;
+            }
+            case C_STOREMODE:
+                if (pl == 0) storeEven0 = c[3] != 0;
+                else storeEven1 = c[3] != 0;
+                return true;
+            case C_CLEARSTORE: {
+                Building b = buildings.get(c[2]);
+                if (b == null || b.player != pl || !isStorage(b)) return false;
+                b.clearing = c[3] != 0;
+                return true;
+            }
+            case C_CLEARMINES: {
+                int n = 0;
+                for (Building b : new ArrayList<>(buildings.values()))
+                    if (b.player == pl && isMine(b.type) && b.done && findOre(b) < 0) {
+                        removeAt(b.node, pl);
+                        n++;
+                    }
+                msg(n == 0 ? "Keine leeren Minen gefunden." : n + (n == 1 ? " leere Mine abgerissen." : " leere Minen abgerissen."), hqB(pl).node, pl);
                 return true;
             }
             case C_MILZONE: {
@@ -937,7 +1042,7 @@ public class World implements Serializable {
         if (animals != null) for (Animal a : animals) h = h * 31 + a.id + a.node * 5 + (a.next + 1);
         if (boats != null) for (Boat bt : boats) h = h * 31 + bt.id + bt.node * 3 + bt.user;
         if (ships != null) for (Ship sh : ships) h = h * 31 + sh.id + sh.node * 3 + sh.state * 7 + sh.load() * 11;
-        h = h * 31 + donkeys0 * 7 + donkeys1;
+        h = h * 31 + donkeys0 * 7 + donkeys1 + (storeEven0 ? 3 : 0);
         for (int z = 0; z < 3; z++) h = h * 31 + milFill(0)[z] * 3 + milPref(0)[z];
         return h;
     }
@@ -1752,6 +1857,7 @@ public class World implements Serializable {
     }
 
     public void removeBuilding(Building b, boolean giveBack) {
+        if (isMine(b.type) && b.done && findOre(b) < 0) markEmpty(b);
         if (isHq(b)) return;
         buildings.remove(b.id);
         if (giveBack) returnWares(b);
@@ -1822,7 +1928,8 @@ public class World implements Serializable {
         for (int v : back) total += v;
         if (total == 0) return;
         Flag f = flags.get(b.flag);
-        int st = f == null ? -1 : nearestStorage(f, -1);
+        int st = f == null ? -1 : storageFor(f);
+        if (st < 0 && f != null) st = nearestStorage(f, -1);
         Building direct = st >= 0 ? buildings.get(st) : hqB(b.player);
         Building hq = hqB(b.player);
         for (int t = 0; t < NWARES; t++) {
@@ -2300,7 +2407,7 @@ public class World implements Serializable {
         Route rt = dijkstra(f.id);
         if (toHq(type)) {
             Building hq = hqB(f.player);
-            if (hq != null && rt.dist.containsKey(hq.flag)) return hq.id;
+            if (hq != null && !hq.clearing && rt.dist.containsKey(hq.flag)) return hq.id;
         }
         int best = -1, bd = Integer.MAX_VALUE;
         for (Building b : buildings.values()) {
@@ -2314,7 +2421,8 @@ public class World implements Serializable {
             }
         }
         if (best >= 0) return best;
-        int st = nearestStorage(f, -1);
+        int st = storageFor(f);
+        if (st < 0) st = nearestStorage(f, -1);
         return st >= 0 ? st : hqId(f.player);
     }
 
@@ -2334,7 +2442,7 @@ public class World implements Serializable {
     void route(Ware w, Flag f) {
         Building d = buildings.get(w.dest);
         if (d == null) {
-            int st = toHq(w.type) ? -1 : nearestStorage(f, -1);
+            int st = toHq(w.type) ? -1 : storageFor(f);
             w.dest = st >= 0 ? st : hqId(f.player);
             d = buildings.get(w.dest);
             if (d == null) return;
@@ -2622,8 +2730,15 @@ public class World implements Serializable {
         return n;
     }
 
-    boolean shipsEnough(int pl) {
-        return shipCount(pl) >= Math.min(6, 1 + harborCount(pl));
+    /** Werft: genug Schiffe auf ihrem Gewässer? (je Hafen dort eins, plus eins) */
+    boolean shipsEnough(Building yard) {
+        int d = dockOf(yard);
+        if (d < 0) return true;
+        int lake = lakeOf(d), n = 0, h = 0;
+        for (Ship sh : ships) if (sh.player == yard.player && lakeOf(sh.node) == lake) n++;
+        ArrayList<Building> hl = portsByLake(yard.player).get(lake);
+        if (hl != null) h = hl.size();
+        return n >= (h == 0 ? 1 : Math.min(6, 1 + h));
     }
 
     /** Hafen, der mit dem Hauptquartier über Wege verbunden ist */
@@ -2667,35 +2782,118 @@ public class World implements Serializable {
     }
 
     /** Alle 2 Sekunden: was brauchen die Inseln, wohin fahren die Schiffe? */
+    /** Starthafen eines Gewässers: mit dem Hauptquartier verbunden und ihm am nächsten */
+    Building sourcePort(int pl, ArrayList<Building> hl) {
+        Building hq = hqB(pl);
+        if (hq == null) return null;
+        Route rh = dijkstra(hq.flag);
+        Building best = null;
+        int bd = Integer.MAX_VALUE;
+        for (Building h : hl) {
+            Integer d = rh.dist.get(h.flag);
+            if (d == null) continue;
+            if (d < bd || d == bd && h.id < best.id) {
+                bd = d;
+                best = h;
+            }
+        }
+        return best;
+    }
+
+    /** fertige Häfen eines Spielers, nach Gewässer sortiert */
+    java.util.TreeMap<Integer, ArrayList<Building>> portsByLake(int pl) {
+        java.util.TreeMap<Integer, ArrayList<Building>> m = new java.util.TreeMap<>();
+        ArrayList<Building> all = new ArrayList<>();
+        for (Building b : buildings.values()) if (b.player == pl && b.type == B_HARBOR && b.done && dockOf(b) >= 0) all.add(b);
+        all.sort((x, y) -> x.id - y.id);
+        for (Building h : all) m.computeIfAbsent(lakeOf(dockOf(h)), k -> new ArrayList<>()).add(h);
+        return m;
+    }
+
+    /** lohnt sich das Schiff von S nach T? (Insel, oder übers Wasser deutlich kürzer als zu Fuß) */
+    boolean shipRoute(Building s, Building t) {
+        Integer road = dijkstra(s.flag).dist.get(t.flag);
+        if (road == null) return true;
+        int sea = dist(dockOf(s), dockOf(t));
+        return road > 10 * (sea * 3 / 2 + 10);
+    }
+
+    /** fährt auf dem Gewässer des liefernden Hafens ein eigenes Schiff? */
+    boolean viaShip(Building b) {
+        Building pt = buildings.get(b.portP1 - 1);
+        if (pt == null || !pt.done || pt.type != B_HARBOR) return false;
+        int lake = lakeOf(dockOf(pt));
+        for (Ship sh : ships) if (sh.player == b.player && lakeOf(sh.node) == lake) return true;
+        return false;
+    }
+
+    /** Hafen, zu dem ein Schiff auf seinem Gewässer gehört */
+    Building portForShip(Ship sh) {
+        ArrayList<Building> hl = portsByLake(sh.player).get(lakeOf(sh.node));
+        if (hl == null || hl.isEmpty()) return null;
+        Building s = sourcePort(sh.player, hl);
+        return s != null ? s : hl.get(0);
+    }
+
+    /** Alle 2 Sekunden: was brauchen die Häfen, wohin fahren die Schiffe? (je Gewässer getrennt) */
     void shipPlan() {
         if (ships == null) return;
         for (int pl = 0; pl < players; pl++) {
-            ArrayList<Building> isl = new ArrayList<>();
-            Building main = mainPort(pl);
+            java.util.TreeMap<Integer, ArrayList<Building>> byLake = portsByLake(pl);
+            java.util.HashMap<Integer, Building> src = new java.util.HashMap<>();
+            java.util.HashMap<Integer, ArrayList<Building>> tgts = new java.util.HashMap<>();
+            ArrayList<Building> stores = new ArrayList<>();
             for (Building b : buildings.values()) {
-                if (b.player != pl || b.type != B_HARBOR || !b.done) continue;
-                b.hPull = null;
-                if (b != main && !homePort(b)) isl.add(b);
+                if (b.player != pl) continue;
+                if (b.type == B_HARBOR) b.hPull = null;
+                if (isStorage(b)) stores.add(b);
+                if (!isStorage(b)) b.portP1 = 0;
             }
-            int[] pull = new int[NWARES];
-            for (Building h : isl) {
-                if (h.hNeed == null) h.hNeed = new int[NWARES];
-                Route rt = dijkstra(h.flag);
-                int[] def = new int[NWARES];
-                for (Building b : buildings.values()) {
-                    if (b.player != pl || isStorage(b) || !rt.dist.containsKey(b.flag)) continue;
-                    for (int t = 0; t < NWARES; t++) if (t != WARE_BOAT) def[t] += Math.max(0, deficit(b, t));
+            stores.sort((x, y) -> x.id - y.id);
+            for (java.util.Map.Entry<Integer, ArrayList<Building>> e : byLake.entrySet()) {
+                ArrayList<Building> hl = e.getValue();
+                Building S = sourcePort(pl, hl);
+                src.put(e.getKey(), S);
+                ArrayList<Building> tl = new ArrayList<>();
+                tgts.put(e.getKey(), tl);
+                if (S == null) continue;
+                int[] pull = new int[NWARES];
+                for (Building T : hl) {
+                    if (T == S || !shipRoute(S, T)) continue;
+                    tl.add(T);
+                    boolean island = !connected(S.flag, T.flag);
+                    if (T.hNeed == null) T.hNeed = new int[NWARES];
+                    Route rt = dijkstra(T.flag);
+                    int[] def = new int[NWARES];
+                    for (Building b : buildings.values()) {
+                        if (b.player != pl || isStorage(b)) continue;
+                        Integer dT = rt.dist.get(b.flag);
+                        if (dT == null) continue;
+                        // nur Gebäude, für die dieser Hafen das nächste Lager ist
+                        boolean nearest = true;
+                        for (Building o : stores) {
+                            if (o == T) continue;
+                            Integer dO = dijkstra(o.flag).dist.get(b.flag);
+                            if (dO != null && dO < dT) {
+                                nearest = false;
+                                break;
+                            }
+                        }
+                        if (!nearest) continue;
+                        if (!island) b.portP1 = T.id + 1;
+                        for (int t = 0; t < NWARES; t++) if (t != WARE_BOAT) def[t] += Math.max(0, deficit(b, t));
+                    }
+                    for (int t = 0; t < NWARES; t++) {
+                        int inbound = 0;
+                        for (Ship sh : ships) if (sh.player == pl && sh.dest == T.id && sh.state == SH_SAIL) inbound += sh.cargo[t];
+                        T.hNeed[t] = Math.max(0, Math.min(20, def[t] + (island ? islandBase(t) : 0) - T.stock[t] - inbound));
+                        pull[t] += T.hNeed[t];
+                    }
                 }
-                for (int t = 0; t < NWARES; t++) {
-                    int inbound = 0;
-                    for (Ship sh : ships) if (sh.player == pl && sh.dest == h.id && sh.state == SH_SAIL) inbound += sh.cargo[t];
-                    h.hNeed[t] = Math.max(0, Math.min(20, def[t] + islandBase(t) - h.stock[t] - inbound));
-                    pull[t] += h.hNeed[t];
+                if (!tl.isEmpty()) {
+                    S.hPull = new int[NWARES];
+                    for (int t = 0; t < NWARES; t++) S.hPull[t] = Math.min(30, pull[t]);
                 }
-            }
-            if (main != null) {
-                main.hPull = new int[NWARES];
-                for (int t = 0; t < NWARES; t++) main.hPull[t] = Math.min(30, pull[t]);
             }
             // Expedition vorbereiten: Schiff herholen, und sobald alles da ist, beladen
             for (Building h : buildings.values()) {
@@ -2710,27 +2908,22 @@ public class World implements Serializable {
                     if (sh.player == pl && (sh.at == h.id && sh.state == SH_IDLE || sh.dest == h.id && sh.state == SH_SAIL && sh.load() == 0)) coming = true;
                 if (coming) continue;
                 for (Ship sh : ships)
-                    if (sh.player == pl && sh.load() == 0 && (sh.state == SH_IDLE || sh.state == SH_YARD)) {
+                    if (sh.player == pl && sh.load() == 0 && (sh.state == SH_IDLE || sh.state == SH_YARD) && lakeOf(sh.node) == lakeOf(dockOf(h))) {
                         goTo(sh, h);
                         if (sh.state == SH_SAIL) break;
                     }
             }
-            // Schiff auf einem Gewässer ohne eigenen Hafen (z. B. kleiner See): ins Meer zum Heimathafen bringen
-            Building home = main != null ? main : isl.isEmpty() ? null : isl.get(0);
-            if (home != null && dockOf(home) >= 0)
+            // Schiff ohne Hafen auf seinem Gewässer (nicht an der Werft): in einen Hafen am Meer bringen
+            Building rescue = null;
+            for (ArrayList<Building> hl : byLake.values()) for (Building h : hl) if (rescue == null || h.id < rescue.id) rescue = h;
+            if (rescue != null)
                 for (Ship sh : ships) {
-                    if (sh.player != pl || sh.state != SH_IDLE && sh.state != SH_YARD) continue;
-                    int lk = lakeOf(sh.node);
-                    boolean ok = false;
-                    for (Building h : buildings.values())
-                        if (h.player == pl && h.type == B_HARBOR && h.done && dockOf(h) >= 0 && lakeOf(dockOf(h)) == lk) ok = true;
-                    if (ok) continue;
-                    sh.node = dockOf(home);
-                    sh.at = home.id;
-                    sh.state = SH_IDLE;
+                    if (sh.player != pl || sh.state != SH_IDLE || byLake.containsKey(lakeOf(sh.node))) continue;
+                    sh.node = dockOf(rescue);
+                    sh.at = rescue.id;
                     sh.path = null;
                     sh.next = -1;
-                    msg("Ein Schiff war im falschen Gewässer – es liegt jetzt im Hafen am Meer.", home.node, pl);
+                    msg("Ein Schiff war im falschen Gewässer – es liegt jetzt im Hafen.", rescue.node, pl);
                 }
             for (Ship sh : ships) {
                 if (sh.player != pl) continue;
@@ -2738,40 +2931,47 @@ public class World implements Serializable {
                     Building d = buildings.get(sh.dest);
                     if (d != null && d.expoOrder) continue;
                 }
+                if (sh.state != SH_IDLE && sh.state != SH_YARD) continue;
+                int lake = lakeOf(sh.node);
+                ArrayList<Building> hl = byLake.get(lake);
+                if (hl == null || hl.isEmpty()) continue; // wartet an der Werft auf einen Hafen
+                Building S = src.get(lake);
+                ArrayList<Building> tl = tgts.get(lake);
+                Building home = S != null ? S : hl.get(0);
                 if (sh.state == SH_YARD) {
-                    if (main != null) goTo(sh, main);
+                    goTo(sh, home);
                     continue;
                 }
-                if (sh.state != SH_IDLE) continue;
                 Building at = buildings.get(sh.at);
                 if (at != null && at.expoOrder && sh.load() == 0) continue;
-                if (at == null || at.type != B_HARBOR) {
-                    if (main != null) goTo(sh, main);
-                    else if (!isl.isEmpty()) goTo(sh, isl.get(0));
+                if (at == null || at.type != B_HARBOR || !hl.contains(at)) {
+                    goTo(sh, home);
                     continue;
                 }
-                if (isl.contains(at)) {
-                    // Insel: Überschuss (z.B. Gold, Kohle) mit nach Hause nehmen
-                    if (main == null) continue;
-                    int room = SHIP_CAP;
-                    for (int t = 0; t < NWARES && room > 0; t++) {
-                        int keep = islandBase(t) + localNeed(at, t);
-                        int k = Math.min(room, at.stock[t] - keep);
-                        if (k <= 0) continue;
-                        at.stock[t] -= k;
-                        sh.cargo[t] += k;
-                        room -= k;
+                if (S == null) continue;
+                if (at != S) {
+                    // Zielhafen: auf Inseln den Überschuss mitnehmen, dann zurück zum Starthafen
+                    if (!connected(S.flag, at.flag)) {
+                        int room = SHIP_CAP;
+                        for (int t = 0; t < NWARES && room > 0; t++) {
+                            int keep = islandBase(t) + localNeed(at, t);
+                            int k = Math.min(room, at.stock[t] - keep);
+                            if (k <= 0) continue;
+                            at.stock[t] -= k;
+                            sh.cargo[t] += k;
+                            room -= k;
+                        }
                     }
-                    goTo(sh, main);
+                    goTo(sh, S);
                     continue;
                 }
-                // Heimathafen: Insel mit dem größten Bedarf beliefern
+                // Starthafen: den Hafen mit dem größten Bedarf beliefern
                 Building best = null;
                 int bestN = 0;
-                for (Building h : isl) {
+                for (Building h : tl) {
                     int n = 0;
                     for (int t = 0; t < NWARES; t++) n += Math.min(h.hNeed[t], at.stock[t]);
-                    if (n > bestN || n == bestN && n > 0 && best != null && h.id < best.id) {
+                    if (n > bestN) {
                         bestN = n;
                         best = h;
                     }
@@ -2790,7 +2990,8 @@ public class World implements Serializable {
                     continue;
                 }
                 // nichts zu bringen: Überschuss einer Insel abholen
-                for (Building h : isl) {
+                for (Building h : tl) {
+                    if (connected(S.flag, h.flag)) continue;
                     int extra = 0;
                     for (int t = 0; t < NWARES; t++) extra += Math.max(0, h.stock[t] - islandBase(t) - localNeed(h, t));
                     boolean taken = false;
@@ -3041,13 +3242,13 @@ public class World implements Serializable {
         sh.at = b.id;
         msg("Expedition gelandet! Hier entsteht ein neuer Hafen.", n, pl);
         ev(E_DONE, n);
-        Building main = mainPort(pl);
-        if (main != null) goTo(sh, main);
+        Building main = portForShip(sh);
+        if (main != null && main != b) goTo(sh, main);
         else sh.state = SH_IDLE;
     }
 
     private void expoBack(Ship sh) {
-        Building main = mainPort(sh.player);
+        Building main = portForShip(sh);
         if (main != null) goTo(sh, main);
         else sh.state = SH_IDLE;
     }
@@ -3881,6 +4082,8 @@ public class World implements Serializable {
             int idx = (demandPos + i) % n;
             Building b = cons.get(idx);
             if (b == st) continue;
+            // wird übers Wasser aus einem Hafen beliefert: nicht den langen Fußweg schicken
+            if (b.portP1 > 0 && st.id != b.portP1 - 1 && viaShip(b)) continue;
             boolean port = b.type == B_HARBOR;
             int c = port ? 1 : !b.done ? (b.prio ? 0 : 1) : 2;
             if (c != cls || !rt.dist.containsKey(b.flag)) continue;
@@ -3992,6 +4195,7 @@ public class World implements Serializable {
             for (Building b : buildings.values()) if (isMilitary(b.type) && b.done) b.zone = zoneFor(b);
         }
         if (players > 1) archers(dt);
+        clearStores(dt);
         shipT += dt;
         if (shipT >= 2f) {
             shipT = 0;
@@ -4042,7 +4246,7 @@ public class World implements Serializable {
                         objVal[n]++;
                     }
                 }
-                if (sign[n] != 0 && time - signT[n] > SIGN_TIME) sign[n] = 0;
+                if (sign[n] != 0 && sign[n] != 10 && time - signT[n] > SIGN_TIME) sign[n] = 0;
             }
             growTick = 0;
         }
@@ -4487,8 +4691,8 @@ public class World implements Serializable {
             s.timer = 4f;
             return;
         }
-        if (b.type == B_SHIPYARD && shipsEnough(b.player)) {
-            b.status = "Genug Schiffe – macht Pause (ein neuer Hafen braucht mehr)";
+        if (b.type == B_SHIPYARD && shipsEnough(b)) {
+            b.status = "Genug Schiffe auf diesem Gewässer – macht Pause (ein weiterer Hafen hier braucht mehr)";
             b.problem = false;
             s.timer = 4f;
             return;
@@ -4808,9 +5012,18 @@ public class World implements Serializable {
                 ArrayList<Integer> mnt = new ArrayList<>(), any = new ArrayList<>();
                 for (int m : around(f.node, 7)) {
                     if (!passableTerrain(m) || obj[m] == O_BUILDING || obj[m] == O_BLOCK || m == s.node) continue;
+                    if (sign[m] == 10) continue;
                     if (sign[m] != 0 && time - signT[m] < SIGN_TIME) continue;
                     if (terrain[m] == T_MOUNTAIN) mnt.add(m);
                     any.add(m);
+                }
+                if (mnt.isEmpty() && (s.found & (1 << 30)) == 0) {
+                    boolean berg = false;
+                    for (int m : around(f.node, 7)) if (terrain[m] == T_MOUNTAIN && sign[m] == 10) berg = true;
+                    if (berg) {
+                        s.found |= 1 << 30;
+                        msg("Der Geologe: Hier im Berg gibt es nichts mehr zu holen.", f.node, s.player);
+                    }
                 }
                 ArrayList<Integer> pick = !mnt.isEmpty() ? mnt : any;
                 if (pick.isEmpty()) {
@@ -4840,7 +5053,8 @@ public class World implements Serializable {
                 if (s.timer > 0) break;
                 int n = s.target;
                 int r = terrain[n] == T_MOUNTAIN && res[n] > 0 && resAmt[n] > 0 ? res[n] : 0;
-                sign[n] = (byte) (r > 0 ? r : 9);
+                // nichts im Berg: feste Tafel, die nicht mehr verschwindet
+                sign[n] = (byte) (r > 0 ? r : terrain[n] == T_MOUNTAIN && (res[n] == 0 || resAmt[n] <= 0) ? 10 : 9);
                 signT[n] = time;
                 if (r > 0 && (s.found & (1 << r)) == 0) {
                     s.found |= 1 << r;

@@ -2439,6 +2439,23 @@ public class Renderer {
     }
 
     void geoSign(Canvas c, float x, float y, int kind) {
+        if (kind == 10) {
+            // feste Tafel: hier ist nichts mehr (graues Brett mit rotem X, zwei Pfosten)
+            p.setColor(0xFF5D4037);
+            c.drawRect(x - 4.2f, y - 11, x - 3.2f, y, p);
+            c.drawRect(x + 3.2f, y - 11, x + 4.2f, y, p);
+            p.setColor(0xFF3E3E3E);
+            c.drawRect(x - 5, y - 15, x + 5, y - 7.4f, p);
+            p.setColor(0xFFB0B0B0);
+            c.drawRect(x - 4.4f, y - 14.4f, x + 4.4f, y - 8, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.1f);
+            p.setColor(0xFFC62828);
+            c.drawLine(x - 2.6f, y - 13.4f, x + 2.6f, y - 9, p);
+            c.drawLine(x + 2.6f, y - 13.4f, x - 2.6f, y - 9, p);
+            p.setStyle(Paint.Style.FILL);
+            return;
+        }
         p.setColor(0xFF6D4C41);
         c.drawRect(x - 0.5f, y - 10, x + 0.5f, y, p);
         int col = kind == 1 ? 0xFF212121 : kind == 2 ? 0xFFB5651D : kind == 3 ? 0xFFFFD54F : kind == 4 ? 0xFF9E9E9E : 0xFFFFFFFF;

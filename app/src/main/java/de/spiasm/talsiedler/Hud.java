@@ -745,6 +745,13 @@ public class Hud {
                     y = wrap(c, "Hier gelagert: " + sum + " Waren. Waren, die gerade niemand braucht, kommen ins nächste Lager.", x, y, in, 18 * u, dark);
                 }
                 if (b.done) y = villageInfo(c, b, x, y, in);
+                if (b.done && w.isStorage(b)) y = storeControls(c, b, x, y, in);
+                if (b.done && World.isMine(b.type)) {
+                    final int nEmpty = w.emptyMines(me);
+                    button(c, x, y + 2 * u, in, 44 * u, "Alle leeren Minen abreißen (" + nEmpty + ")", 0xFF8E3B2A, nEmpty > 0,
+                            () -> host.exec(new int[]{World.C_CLEARMINES, me, 0, 0}));
+                    y += 44 * u + 30 * u;
+                }
                 if (b.type == World.B_SHIPYARD)
                     y = wrap(c, "Schiff in Arbeit: " + b.shipProg + " von " + World.SHIP_BOARDS + " Brettern verbaut.  Schiffe: " + w.shipCount(me), x, y, in, 17 * u, dark);
                 if (b.type == World.B_HARBOR) y = harborInfo(c, b, x, y, in);
@@ -1129,6 +1136,29 @@ public class Hud {
     }
 
     /** kleine Helme in Rangfarbe mit Anzahl */
+    /** Lager: Einlagern (kürzester Weg / gleichmäßig) und Räumen */
+    private float storeControls(Canvas c, World.Building b, float x, float y, float in) {
+        final World.Building fb = b;
+        int dark = 0xFF3B2A1A;
+        boolean even = w.storeEven(me);
+        text(c, "Einlagern (alle Lager):", x, y + 18 * u, 16 * u, dark, true, Paint.Align.LEFT);
+        y += 28 * u;
+        float bw = (in - 8 * u) / 2, bh = 42 * u;
+        button(c, x, y, bw, bh, "Kürzester Weg", !even ? 0xFF1565C0 : 0xFFA8957A, true, () -> host.exec(new int[]{World.C_STOREMODE, me, 0, 0}));
+        button(c, x + bw + 8 * u, y, bw, bh, "Gleichmäßig", even ? 0xFF1565C0 : 0xFFA8957A, true, () -> host.exec(new int[]{World.C_STOREMODE, me, 0, 1}));
+        y += bh + 10 * u;
+        if (b.clearing) {
+            int left = w.storeTotal(b);
+            y = wrap(c, left > 0 ? "Wird geräumt – noch " + left + " Waren drin. Soldaten bleiben." : "Leer geräumt. Nimmt keine Waren an.", x, y + 4 * u, in, 15 * u, 0xFFB71C1C);
+            button(c, x, y, in, bh, "Räumen beenden", 0xFF2E7D32, true, () -> host.exec(new int[]{World.C_CLEARSTORE, me, fb.id, 0}));
+        } else
+            button(c, x, y, in, bh, "Lager räumen (alles außer Soldaten)", 0xFF8E3B2A, true, () -> {
+                host.exec(new int[]{World.C_CLEARSTORE, me, fb.id, 1});
+                say("Die Träger bringen alle Waren in die anderen Lager. Die Soldaten bleiben hier.");
+            });
+        return y + bh + 26 * u;
+    }
+
     /** tauschbare Waren am Markt */
     private static final int[] TRADE = {World.WARE_LOG, World.WARE_BOARD, World.WARE_STONE, World.WARE_FISH, World.WARE_MEAT,
             World.WARE_BREAD, World.WARE_GRAIN, World.WARE_COAL, World.WARE_IRONORE, World.WARE_IRON, World.WARE_GOLD, World.WARE_BEER};

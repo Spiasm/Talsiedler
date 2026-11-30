@@ -91,3 +91,11 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Bogenschütze auf der Späherhütte beschießt Angreifer im Umkreis von 6 Schritten
 - Angreifer marschieren versetzt nebeneinander
 - Neues App-Icon
+
+## Update 21 – Lager, Seewege und leere Minen
+- Lagerhaus / Hafen / Hauptquartier: einlagern auf dem kürzesten Weg oder gleichmäßig auf alle Lager verteilen
+- "Lager räumen": alle Waren und Leute außer Soldaten ziehen in andere Lager um
+- Werft baut je Gewässer eigene Schiffe (mehrere Seen und Meere gleichzeitig)
+- Warentransport per Schiff auch zwischen eigenen Häfen an Land, wenn der Seeweg viel kürzer ist als der Fußweg
+- Knopf "Alle leeren Minen abreißen"
+- Feste Tafel "hier ist nichts" am Berg, wenn der Geologe nichts findet oder eine leere Mine abgerissen wird; Geologen gehen dort nicht mehr hin

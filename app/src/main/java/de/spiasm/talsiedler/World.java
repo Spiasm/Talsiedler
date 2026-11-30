@@ -279,7 +279,7 @@ public class World implements Serializable {
         /** Wirtshaus: feiert bis zu dieser Spielzeit; Markt: Tausch (Ware + 1, 0 = aus) */
         public float innUntil;
         /** Lager wird geräumt: nimmt nichts an und trägt alles (außer Soldaten) in andere Lager */
-        public boolean clearing;
+        public boolean clearing, clearMsg;
         public int tradeGiveP1, tradeTakeP1;
         /** Werkzeug, das gerade gemacht wird; Werkzeug, auf das das Gebäude wartet */
         public int making = -1, toolWait = -1;
@@ -737,7 +737,10 @@ public class World implements Serializable {
                 k++;
                 t--;
             }
-            if (storeTotal(b) == 0) msg((isHq(b) ? "Das Hauptquartier" : "Das " + B_NAMES[b.type]) + " ist leer geräumt.", b.node, b.player);
+            if (storeTotal(b) == 0 && !b.clearMsg) {
+                b.clearMsg = true;
+                msg((isHq(b) ? "Das Hauptquartier" : b.type == B_HARBOR ? "Der Hafen" : "Das " + B_NAMES[b.type]) + " ist leer geräumt.", b.node, b.player);
+            }
         }
     }
 
@@ -981,6 +984,7 @@ public class World implements Serializable {
                 Building b = buildings.get(c[2]);
                 if (b == null || b.player != pl || !isStorage(b)) return false;
                 b.clearing = c[3] != 0;
+                b.clearMsg = false;
                 return true;
             }
             case C_CLEARMINES: {
@@ -1566,8 +1570,13 @@ public class World implements Serializable {
     }
 
     /** Größte Gebäudegröße, die hier gebaut werden kann (0 = nichts). */
+    /** Baugrund: Gras, in der Wüste auch Sand */
+    boolean buildGround(int n) {
+        return terrain[n] == T_GRASS || mapType == MT_SAHARA && terrain[n] == T_SAND;
+    }
+
     public int buildSize(int n, int pl) {
-        if (n < 0 || !own(n, pl) || terrain[n] != T_GRASS || obj[n] != O_NONE || roadDirs[n] != 0) return 0;
+        if (n < 0 || !own(n, pl) || !buildGround(n) || obj[n] != O_NONE || roadDirs[n] != 0) return 0;
         int f = nb(n, 1);
         if (f < 0 || !own(f, pl)) return 0;
         if (obj[f] == O_FLAG) {
@@ -1585,7 +1594,7 @@ public class World implements Serializable {
         boolean medium = true;
         for (int d : new int[]{3, 4, 5}) {
             int m = nb(n, d);
-            if (m < 0 || terrain[m] != T_GRASS || obj[m] != O_NONE || roadDirs[m] != 0 || !own(m, pl)
+            if (m < 0 || !buildGround(m) || obj[m] != O_NONE || roadDirs[m] != 0 || !own(m, pl)
                     || Math.abs(height[m] - height[n]) > 1) {
                 medium = false;
                 break;
@@ -3110,7 +3119,7 @@ public class World implements Serializable {
 
     /** freier Platz für einen Expeditions-Hafen (auch außerhalb des eigenen Landes) */
     public boolean expoSiteOk(int n, int pl) {
-        if (n < 0 || terrain[n] != T_GRASS || obj[n] != O_NONE || roadDirs[n] != 0) return false;
+        if (n < 0 || !buildGround(n) || obj[n] != O_NONE || roadDirs[n] != 0) return false;
         if (owner[n] != 0 && owner[n] != pl + 1) return false;
         int f = nb(n, 1);
         if (f < 0 || terrain[f] == T_WATER || terrain[f] == T_LAVA || obj[f] != O_NONE || roadDirs[f] != 0) return false;
@@ -3161,7 +3170,7 @@ public class World implements Serializable {
         double bestD = 1e9;
         int sx = gx(sh.node), sy = gy(sh.node);
         for (int n = 0; n < N; n++) {
-            if (owner[n] != 0 || terrain[n] != T_GRASS || obj[n] != O_NONE) continue;
+            if (owner[n] != 0 || !buildGround(n) || obj[n] != O_NONE) continue;
             if (!expoSiteOk(n, pl)) continue;
             int d = dockFor(n);
             if (d < 0 || lakeOf(d) != lake) continue;

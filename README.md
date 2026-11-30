@@ -99,3 +99,7 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Warentransport per Schiff auch zwischen eigenen Häfen an Land, wenn der Seeweg viel kürzer ist als der Fußweg
 - Knopf "Alle leeren Minen abreißen"
 - Feste Tafel "hier ist nichts" am Berg, wenn der Geologe nichts findet oder eine leere Mine abgerissen wird; Geologen gehen dort nicht mehr hin
+
+## Update 22 – Wüste
+- Sahara: Auch auf Sand darf gebaut werden – so kommt man in "Sand und Säbel" durch die Wüste zum Gegner
+- "Der Hafen ist leer geräumt" kommt nur noch einmal (und mit richtigem Artikel)

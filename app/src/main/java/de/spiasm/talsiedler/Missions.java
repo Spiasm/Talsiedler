@@ -144,11 +144,25 @@ public final class Missions {
                     "Die letzte Schlacht: riesige Dolomiten, ein Albtraum-Gegner mit Vorsprung. Wer hier gewinnt, ist Siedler-Meister.",
                     World.MT_DOLOMITES, 256, 4, 2424,
                     new int[]{G_LAND, 3000}, new int[]{G_WIN}).par(150).bonus(3),
+
+            // ---------- Kapitel 5: Sagenland ----------
+            new M("Die Hügelwiesen",
+                    "Willkommen im Sagenland! Auf den grünen Hügelwiesen im Westen wächst alles prächtig. Leg Felder an und back Brot.",
+                    World.MT_SAGA, 128, 0, 2525,
+                    new int[]{G_BUILD, World.B_FARM, 4}, new int[]{G_BUILD, World.B_HENS, 1}, new int[]{G_MADE, World.WARE_BREAD, 40}).par(45),
+            new M("Durch den finsteren Wald",
+                    "Hinter den Wiesen liegt ein dichter, finsterer Wald. Holz dich durch und sichere dir das Land bis zu den Bergen.",
+                    World.MT_SAGA, 192, 2, 2626,
+                    new int[]{G_MADE, World.WARE_BOARD, 200}, new int[]{G_LAND, 1600}).par(70),
+            new M("Der Feuerberg",
+                    "Im Osten, am Fuß des Vulkans, herrscht ein Gegner ohne Gnade. Er hat die reichsten Minen – du die besten Felder. Hol dir sein Hauptquartier.",
+                    World.MT_SAGA, 192, 4, 2727,
+                    new int[]{G_WIN}).par(120).bonus(1),
     };
 
     /** Kapitel: {erste Mission, Anzahl} */
-    public static final String[] CHAPTER_NAMES = {"1: Anfänge", "2: Krieg", "3: Wirtschaft", "4: Meister"};
-    public static final int[][] CHAPTERS = {{0, 7}, {7, 6}, {13, 6}, {19, 5}};
+    public static final String[] CHAPTER_NAMES = {"1: Anfänge", "2: Krieg", "3: Wirtschaft", "4: Meister", "5: Sagen"};
+    public static final int[][] CHAPTERS = {{0, 7}, {7, 6}, {13, 6}, {19, 5}, {24, 3}};
 
     public static int chapterOf(int i) {
         for (int k = CHAPTERS.length - 1; k >= 0; k--) if (i >= CHAPTERS[k][0]) return k;

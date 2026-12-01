@@ -140,6 +140,7 @@ public class Renderer {
                 return shade(mix(0xFF8C7A62, 0xFF9E9488, h01(key, 3)), v);
             case World.T_SAND:
                 if (w.mapType == World.MT_SAHARA) return shade(mix(0xFFE3C27A, 0xFFEFD49A, h01(key, 3)), v);
+                if (w.mapType == World.MT_SAGA && key % World.W > World.W * 6 / 10) return shade(mix(0xFF5E5852, 0xFF77706A, h01(key, 3)), v);
                 return shade(0xFFD9C48A, v);
             case World.T_LAVA: return shade(mix(0xFFC2361A, 0xFFE8741E, h01(key, 3)), 0.9f + h01(key, 4) * 0.2f);
             default:
@@ -409,8 +410,16 @@ public class Renderer {
                     }
                     ship(c, sx, sy, sh.face, t, sh.id, sh.player, sh.load() > 0, sh.state == World.SH_EXPO || sh.state == World.SH_EXPO_WAIT);
                 }
+            if (w.pyramids != null) for (int py : w.pyramids) if (py / World.W == y + 1 && ex[py]) pyramid(c, w, py);
+            if (w.critters != null)
+                for (World.Critter k : w.critters) {
+                    int kr = Math.max(k.node / World.W, k.next >= 0 ? k.next / World.W : 0);
+                    if (kr == y) critter(c, w, k, t);
+                }
             for (World.Settler s : rows[y]) settler(c, w, s, t);
         }
+        roadChickens(c, w, t, ex);
+        sleepy(c, w, t, ex);
         shots(c, w);
         milLabels(c, w);
         if (showUtil) {
@@ -483,7 +492,7 @@ public class Renderer {
             switch (w.terrain[n]) {
                 case World.T_WATER: col = 0xFF2F6DA8; break;
                 case World.T_MOUNTAIN: col = w.height[n] >= 8 ? 0xFFE0E4E8 : 0xFF8C7A62; break;
-                case World.T_SAND: col = 0xFFD9C48A; break;
+                case World.T_SAND: col = w.mapType == World.MT_SAGA && x > World.W * 6 / 10 ? 0xFF6A645C : 0xFFD9C48A; break;
                 case World.T_LAVA: col = 0xFFD8501E; break;
                 default: col = 0xFF6FA845;
             }
@@ -967,6 +976,21 @@ public class Renderer {
             c.restore();
             return;
         }
+        if (type == World.WARE_EGG) {
+            c.save();
+            c.translate(x, y);
+            c.scale(s, s);
+            p.setColor(0xFFD8CBB0);
+            rf.set(-2.1f, -2.6f, 2.5f, 3.2f);
+            c.drawOval(rf, p);
+            p.setColor(0xFFFBF6EA);
+            rf.set(-2.4f, -3f, 2.2f, 2.8f);
+            c.drawOval(rf, p);
+            p.setColor(0xFFFFFFFF);
+            c.drawCircle(-0.9f, -1.3f, 0.7f, p);
+            c.restore();
+            return;
+        }
         if (type == World.WARE_COIN) {
             c.save();
             c.translate(x, y);
@@ -1428,6 +1452,292 @@ public class Renderer {
     }
 
     /** abgebranntes Gebäude: erst Flammen, dann Rauch, dann Schutt */
+    private static int argbC(int a, int r, int g, int b) {
+        return (Math.max(0, Math.min(255, a)) << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    // ---------- Überraschungen ----------
+
+    /** Pyramide aus Sandstein */
+    private void pyramid(Canvas c, World w, int n) {
+        float x = nx(n), y = ny(w, n) + 6;
+        p.setColor(0x40000000);
+        rf.set(x - 46, y - 6, x + 52, y + 8);
+        c.drawOval(rf, p);
+        path.reset();
+        path.moveTo(x - 44, y);
+        path.lineTo(x, y - 62);
+        path.lineTo(x + 8, y + 4);
+        path.close();
+        p.setColor(0xFFE2C27E);
+        c.drawPath(path, p);
+        path.reset();
+        path.moveTo(x + 8, y + 4);
+        path.lineTo(x, y - 62);
+        path.lineTo(x + 46, y - 2);
+        path.close();
+        p.setColor(0xFFB8955A);
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(0.8f);
+        p.setColor(0x40604020);
+        for (int k = 1; k < 8; k++) {
+            float f = k / 8f;
+            c.drawLine(x - 44 + 44 * f, y - 62 * f, x + 8 - 8 * f, y + 4 - 66 * f, p);
+            c.drawLine(x + 8 - 8 * f, y + 4 - 66 * f, x + 46 - 46 * f, y - 2 - 60 * f, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF4A3420);
+        rf.set(x - 6, y - 12, x + 1, y - 2);
+        c.drawRect(rf, p);
+    }
+
+    /** Nessie, Yeti, Ufo, Mumie */
+    private void critter(Canvas c, World w, World.Critter k, float t) {
+        if (!w.exploredOf(me)[k.node]) return;
+        float x = nx(k.node), y = ny(w, k.node);
+        if (k.next >= 0) {
+            x += (nx(k.next) - x) * k.prog;
+            y += (ny(w, k.next) - y) * k.prog;
+        }
+        float rise = Math.max(0, Math.min(1, Math.min(k.age / 2f, (k.life - k.age) / 2f)));
+        if (k.kind == World.K_UFO) rise = 1;
+        int face = k.next >= 0 && nx(k.next) < nx(k.node) ? -1 : 1;
+        c.save();
+        c.translate(x, y);
+        float big = k.kind == World.K_NESSIE ? 1.7f : k.kind == World.K_UFO ? 1.3f : 1.5f;
+        c.scale(big, big);
+        switch (k.kind) {
+            case World.K_NESSIE: {
+                // Wellenringe
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(1.2f);
+                for (int i = 0; i < 3; i++) {
+                    float ph = frac(t * 0.5f + i / 3f);
+                    p.setColor(argbC((int) (150 * (1 - ph) * rise), 255, 255, 255));
+                    rf.set(-14 - ph * 16, -2 - ph * 4, 14 + ph * 16, 3 + ph * 4);
+                    c.drawOval(rf, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                if (face < 0) c.scale(-1, 1);
+                c.clipRect(-40, -60, 40, 1);
+                c.translate(0, (1 - rise) * 26);
+                int body = 0xFF4E9A56, belly = 0xFF7DBA6A;
+                // zwei Höcker
+                p.setColor(body);
+                rf.set(-17, -6, -7, 4);
+                c.drawOval(rf, p);
+                rf.set(-6, -8, 6, 4);
+                c.drawOval(rf, p);
+                // Hals und Kopf
+                float bob = (float) Math.sin(t * 1.6f + k.id) * 1.5f;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(4.2f);
+                path.reset();
+                path.moveTo(8, 0);
+                path.quadTo(16, -10, 13, -24 + bob);
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+                rf.set(10, -29 + bob, 21, -22 + bob);
+                c.drawOval(rf, p);
+                p.setColor(belly);
+                rf.set(15, -25 + bob, 21, -22.5f + bob);
+                c.drawOval(rf, p);
+                p.setColor(0xFFFFFFFF);
+                c.drawCircle(15.5f, -26.6f + bob, 1.3f, p);
+                p.setColor(0xFF111111);
+                c.drawCircle(16f, -26.6f + bob, 0.65f, p);
+                break;
+            }
+            case World.K_YETI: {
+                if (face < 0) c.scale(-1, 1);
+                float sway = k.next >= 0 ? (float) Math.sin(k.prog * Math.PI * 2) * 1.5f : 0;
+                int fur = 0xFFF2F4F6, shade = 0xFFC8D0D8;
+                p.setColor(0x38000000);
+                rf.set(-8, -1.5f, 8, 2);
+                c.drawOval(rf, p);
+                p.setColor(shade);
+                c.drawRect(-5 + sway, -7, -2 + sway, 0, p);
+                c.drawRect(2 - sway, -7, 5 - sway, 0, p);
+                p.setColor(fur);
+                rf.set(-7, -22, 7, -5);
+                c.drawOval(rf, p);
+                c.drawCircle(0, -24, 5.2f, p);
+                // Arme
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(3.2f);
+                float wave = (float) Math.sin(t * 5) * 4;
+                c.drawLine(-6, -17, -10, -9 - sway, p);
+                c.drawLine(6, -17, 11, -26 + wave, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFF7A8AA0);
+                rf.set(-2.6f, -26.5f, 3.6f, -21.5f);
+                c.drawOval(rf, p);
+                p.setColor(0xFF111111);
+                c.drawCircle(-0.6f, -24.6f, 0.6f, p);
+                c.drawCircle(2f, -24.6f, 0.6f, p);
+                break;
+            }
+            case World.K_UFO: {
+                float hov = -48 + (float) Math.sin(t * 2 + k.id) * 3;
+                // Lichtkegel
+                path.reset();
+                path.moveTo(-5, hov + 3);
+                path.lineTo(5, hov + 3);
+                path.lineTo(14, 2);
+                path.lineTo(-14, 2);
+                path.close();
+                p.setColor(0x40FFF59D);
+                c.drawPath(path, p);
+                p.setColor(0x30000000);
+                rf.set(-12, -2, 12, 3);
+                c.drawOval(rf, p);
+                p.setColor(0xFF8FA0AE);
+                rf.set(-18, hov - 3, 18, hov + 5);
+                c.drawOval(rf, p);
+                p.setColor(0xFFB8C6D2);
+                rf.set(-17, hov - 4, 17, hov + 2);
+                c.drawOval(rf, p);
+                p.setColor(0xC07FE0F0);
+                rf.set(-8, hov - 11, 8, hov + 1);
+                c.drawOval(rf, p);
+                for (int i = 0; i < 5; i++) {
+                    boolean on = ((int) (t * 6) + i) % 3 == 0;
+                    p.setColor(on ? 0xFFFFEB3B : 0xFFE53935);
+                    c.drawCircle(-13 + i * 6.5f, hov + 1.5f, 1.3f, p);
+                }
+                break;
+            }
+            default: {
+                // Mumie steigt aus dem Sand
+                if (face < 0) c.scale(-1, 1);
+                c.save();
+                c.clipRect(-20, -40, 20, 1);
+                c.translate(0, (1 - rise) * 30);
+                float wob = k.next >= 0 ? (float) Math.sin(k.prog * Math.PI * 2) * 1.6f : (float) Math.sin(t * 2) * 0.6f;
+                c.rotate(wob * 2);
+                int band = 0xFFE6DCC0, dark = 0xFFB8AC8E;
+                p.setColor(band);
+                c.drawRect(-4, -8, -1, 0, p);
+                c.drawRect(1, -8, 4, 0, p);
+                rf.set(-5.5f, -22, 5.5f, -7);
+                c.drawRoundRect(rf, 3, 3, p);
+                c.drawCircle(0, -25, 4.4f, p);
+                // Arme nach vorne
+                rf.set(2, -20, 13, -16.5f);
+                c.drawRoundRect(rf, 1.5f, 1.5f, p);
+                rf.set(2, -16.5f, 12, -13.5f);
+                c.drawRoundRect(rf, 1.5f, 1.5f, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(0.7f);
+                p.setColor(dark);
+                for (float yy = -28; yy < 0; yy += 2.6f) c.drawLine(-5, yy, 5, yy + 1.2f, p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFF2A1E12);
+                c.drawRect(-1.5f, -26.5f, 3.6f, -24.6f, p);
+                p.setColor(0xFFFF5722);
+                c.drawCircle(0, -25.5f, 0.6f, p);
+                c.drawCircle(2.4f, -25.5f, 0.6f, p);
+                c.restore();
+                // Sandwolke beim Auftauchen
+                if (rise < 1) {
+                    p.setColor(argbC((int) (120 * (1 - rise)), 220, 190, 130));
+                    rf.set(-14, -5, 14, 3);
+                    c.drawOval(rf, p);
+                }
+                break;
+            }
+        }
+        if (k.caught) {
+            // Sternchen beim Antippen
+            p.setColor(0xFFFFEB3B);
+            for (int i = 0; i < 6; i++) {
+                float a = (float) (i * Math.PI / 3 + t * 3), rr = 14 + (k.age % 3) * 6;
+                c.drawCircle((float) Math.cos(a) * rr, -20 + (float) Math.sin(a) * rr * 0.6f, 1.6f, p);
+            }
+        }
+        c.restore();
+    }
+
+    /** Hühner aus der Hühnerfarm laufen ab und zu über die Wege */
+    private void roadChickens(Canvas c, World w, float t, boolean[] ex) {
+        for (World.Building b : w.buildings.values()) {
+            if (b.type != World.B_HENS || !b.done) continue;
+            World.Flag f = w.flags.get(b.flag);
+            if (f == null) continue;
+            for (World.Road r : w.roads.values()) {
+                if (r.path.length < 3 || r.path[0] != f.node && r.path[r.path.length - 1] != f.node) continue;
+                int slot = (int) (t / 25f);
+                if ((r.id * 7 + b.id * 3 + slot) % 3 != 0) continue;
+                float ph = frac(t / 25f);
+                // hin und zurück, unterwegs mit kleinen Pausen zum Picken
+                float pos = ph < 0.5f ? ph * 2 : 2 - ph * 2;
+                float fi = pos * (r.path.length - 1);
+                int i = Math.min(r.path.length - 2, (int) fi);
+                float q = fi - i;
+                int a = r.path[i], bb = r.path[i + 1];
+                if (!ex[a]) continue;
+                float x = nx(a) + (nx(bb) - nx(a)) * q, y = ny(w, a) + (ny(w, bb) - ny(w, a)) * q;
+                boolean back = ph >= 0.5f;
+                int face = (nx(bb) >= nx(a)) != back ? 1 : -1;
+                boolean peck = frac(t * 0.7f + r.id * 0.3f) < 0.3f;
+                hen(c, x + 4, y + 3, face, peck, (r.id & 1) == 0);
+            }
+        }
+    }
+
+    private void hen(Canvas c, float x, float y, int face, boolean peck, boolean brown) {
+        c.save();
+        c.translate(x, y);
+        if (face < 0) c.scale(-1, 1);
+        int b = brown ? 0xFFA0643A : 0xFFF5F0E6;
+        p.setColor(0x38000000);
+        rf.set(-3, -0.5f, 3, 1);
+        c.drawOval(rf, p);
+        p.setColor(0xFFFFB300);
+        c.drawRect(-0.8f, -1.6f, -0.4f, 0, p);
+        c.drawRect(0.6f, -1.6f, 1f, 0, p);
+        p.setColor(b);
+        rf.set(-3, -5, 2.2f, -1.4f);
+        c.drawOval(rf, p);
+        float hy = peck ? -2.2f : -5.6f, hx = peck ? 3.2f : 2.2f;
+        c.drawCircle(hx, hy, 1.5f, p);
+        p.setColor(0xFFE53935);
+        c.drawCircle(hx, hy - 1.5f, 0.7f, p);
+        p.setColor(0xFFFFB300);
+        path.reset();
+        path.moveTo(hx + 1.3f, hy - 0.4f);
+        path.lineTo(hx + 2.8f, hy + 0.1f);
+        path.lineTo(hx + 1.3f, hy + 0.6f);
+        path.close();
+        c.drawPath(path, p);
+        p.setColor(0xFF111111);
+        c.drawCircle(hx + 0.4f, hy - 0.3f, 0.35f, p);
+        c.restore();
+    }
+
+    /** Der faule Träger: ab und zu macht einer ein Nickerchen */
+    private void sleepy(Canvas c, World w, float t, boolean[] ex) {
+        int slot = (int) (t / 20f);
+        for (World.Settler s : w.settlers.values()) {
+            if (s.job != World.J_CARRIER || s.next >= 0 || s.carry != null || !s.visible || !ex[s.node]) continue;
+            if (s.state != World.C_IDLE || (s.id * 13 + slot * 7) % 11 != 0) continue;
+            float x = nx(s.node) + 4, y = ny(w, s.node) - 22;
+            float ph = frac(t * 0.6f + s.id * 0.13f);
+            p.setTextAlign(Paint.Align.LEFT);
+            p.setFakeBoldText(true);
+            for (int i = 0; i < 3; i++) {
+                float q = frac(ph + i / 3f);
+                p.setColor(argbC((int) (230 * (1 - q)), 255, 255, 255));
+                p.setTextSize(5 + q * 5);
+                c.drawText("z", x + q * 8, y - q * 14, p);
+            }
+            p.setFakeBoldText(false);
+        }
+    }
+
     private void ruin(Canvas c, World w, float[] r, float t) {
         int n = (int) r[0];
         float age = w.time - r[1], s = r[2] >= 2 ? 1.4f : 1f;

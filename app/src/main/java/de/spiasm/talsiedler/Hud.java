@@ -51,6 +51,14 @@ public class Hud {
         default void setMissionStars(int i, int stars) {
         }
 
+        /** Sammelbuch: wie oft diese Überraschung schon angetippt wurde */
+        default int sightings(int kind) {
+            return 0;
+        }
+
+        default void addSighting(int kind) {
+        }
+
         /** 0 = allein, 1 = Gastgeber, 2 = Gast */
         int role();
 
@@ -79,7 +87,7 @@ public class Hud {
         panelNode = -1;
     }
 
-    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7, WIN_MISSIONS = 8, WIN_MILITARY = 9;
+    static final int WIN_NONE = 0, WIN_STORE = 1, WIN_STATS = 2, WIN_MSGS = 3, WIN_SLOTS = 4, WIN_SOUND = 5, WIN_MP = 6, WIN_TOOLS = 7, WIN_MISSIONS = 8, WIN_MILITARY = 9, WIN_BOOK = 10;
     private int buildTab;
     /** eigener Spieler */
     public int me;
@@ -212,6 +220,15 @@ public class Hud {
             return;
         }
         if (expoShip >= 0) return;
+        // Überraschung angetippt?
+        if (w.critters != null && w.exploredOf(me)[n])
+            for (World.Critter k : w.critters)
+                if (!k.caught && World.dist(k.node, n) <= (k.kind == World.K_UFO ? 2 : 1)) {
+                    host.exec(new int[]{World.C_CRITTER, me, k.id, 0});
+                    host.addSighting(k.kind);
+                    host.play(Synth.S_SPLASH);
+                    return;
+                }
         // eigenes Expeditionsschiff angetippt: Steuerung öffnen
         if (w.ships != null)
             for (World.Ship sh : w.ships)
@@ -509,6 +526,7 @@ public class Hud {
             text(c, toast, vw / 2f, vh - 61 * u, 20 * u, 0xFFFFF3C4, false, Paint.Align.CENTER);
         }
         if (w.mode == 2) raceBar(c, vw);
+        fireworks(c, vw, vh);
         if (w.mission > 0 && w.missionWon && missionSeen != w.mission && win == WIN_NONE && !menu && !help) missionWonBox(c, vw, vh);
         else if (w.winner > 0 && w.winner != winnerSeen && win == WIN_NONE && !menu && !help) winner(c, vw, vh);
         if (menu) menu(c, vw, vh);
@@ -522,6 +540,7 @@ public class Hud {
         if (win == WIN_TOOLS) toolsWin(c, vw, vh);
         if (win == WIN_MISSIONS) missionsWin(c, vw, vh);
         if (win == WIN_MILITARY) militaryWin(c, vw, vh);
+        if (win == WIN_BOOK) bookWin(c, vw, vh);
     }
 
     private boolean mine(World.Msg m) {
@@ -545,7 +564,7 @@ public class Hud {
             c.scale(2.4f * u, 2.4f * u);
             ren.ware(c, t, 0, 0, 1f);
             c.restore();
-            int val = i == 3 ? w.stockTotal(me, World.WARE_FISH) + w.stockTotal(me, World.WARE_MEAT) + w.stockTotal(me, World.WARE_BREAD)
+            int val = i == 3 ? w.stockTotal(me, World.WARE_FISH) + w.stockTotal(me, World.WARE_MEAT) + w.stockTotal(me, World.WARE_BREAD) + w.stockTotal(me, World.WARE_EGG)
                     : w.stockTotal(me, t);
             text(c, String.valueOf(val), x + 34 * u, h / 2 + 8 * u, 24 * u, 0xFFFFFFFF, true, Paint.Align.LEFT);
             text(c, lbl[i], x + 34 * u, h / 2 + 24 * u, 11 * u, 0xFFCDBB9A, false, Paint.Align.LEFT);
@@ -912,7 +931,7 @@ public class Hud {
             }
             y += 46 * u;
             types = buildTab == 0 ? new int[]{World.B_WOOD, World.B_QUARRY, World.B_FOREST, World.B_SAW, World.B_STORE, World.B_SCOUT}
-                    : buildTab == 1 ? new int[]{World.B_FISH, World.B_HUNT, World.B_WELL, World.B_FARM, World.B_MILL, World.B_BAKERY, World.B_PIGS, World.B_BUTCHER}
+                    : buildTab == 1 ? new int[]{World.B_FISH, World.B_HUNT, World.B_WELL, World.B_FARM, World.B_MILL, World.B_BAKERY, World.B_PIGS, World.B_BUTCHER, World.B_HENS}
                     : buildTab == 2 ? new int[]{World.B_SMELTER, World.B_TOOLS, World.B_ARMORY, World.B_MINT}
                     : buildTab == 3 ? new int[]{World.B_GUARD, World.B_TOWER, World.B_FORT, World.B_CATAPULT}
                     : buildTab == 4 ? new int[]{World.B_HARBOR, World.B_SHIPYARD}
@@ -1024,9 +1043,10 @@ public class Hud {
         button(c, bx, y0, bw, bh, "Ton", 0xFF5D6B3A, true, () -> { win = WIN_SOUND; menu = false; });
         button(c, bx2, y0, bw, bh, "2 Spieler", 0xFF6A1B9A, true, () -> { win = WIN_MP; menu = false; });
         y0 += bh + gap;
-        button(c, bx, y0, bw, bh, "Titelbild", 0xFF5D6B3A, true, () -> { intro = true; menu = false; });
+        button(c, bx, y0, bw3, bh, "Titelbild", 0xFF5D6B3A, true, () -> { intro = true; menu = false; });
+        button(c, bx + bw3 + gap, y0, bw3, bh, "Sammelbuch", 0xFF6A4A8A, true, () -> { win = WIN_BOOK; menu = false; });
         boolean solo = host.role() == 0;
-        button(c, bx2, y0, bw, bh, "Neues Spiel", 0xFF8D3A2A, solo, () -> confirmNew = true);
+        button(c, bx + 2 * (bw3 + gap), y0, bw3, bh, "Neues Spiel", 0xFF8D3A2A, solo, () -> confirmNew = true);
         y0 += bh + gap;
         button(c, bx, y0, bw, bh, "Missionen", 0xFF0E6E80, host.role() == 0, () -> { win = WIN_MISSIONS; menu = false; missionPick = -1; chapter = nextChapter(); });
         button(c, bx2, y0, bw, bh, "Beenden", 0xFF5D4037, true, () -> {
@@ -1051,9 +1071,9 @@ public class Hud {
         y += 30 * u;
         text(c, "Karte:", x, y, 17 * u, 0xFF6D5A44, true, Paint.Align.LEFT);
         y += 10 * u;
-        int[][] rowsT = {{1, 2, 3, 4}, {5, 6, 7, 0}};
+        int[][] rowsT = {{1, 2, 3, 4, 5}, {6, 7, 8, 0}};
         for (int[] row : rowsT) {
-            float bw = (in - gap * 3) / 4;
+            float bw = (in - gap * 4) / 5;
             for (int k = 0; k < row.length; k++) {
                 final int mt = row[k];
                 button(c, x + k * (bw + gap), y, bw, sh, World.MAP_NAMES[mt], mapType == mt ? 0xFF1565C0 : 0xFFA8957A, true, () -> mapType = mt);
@@ -1169,7 +1189,7 @@ public class Hud {
 
     /** tauschbare Waren am Markt */
     private static final int[] TRADE = {World.WARE_LOG, World.WARE_BOARD, World.WARE_STONE, World.WARE_FISH, World.WARE_MEAT,
-            World.WARE_BREAD, World.WARE_GRAIN, World.WARE_COAL, World.WARE_IRONORE, World.WARE_IRON, World.WARE_GOLD, World.WARE_BEER};
+            World.WARE_BREAD, World.WARE_GRAIN, World.WARE_COAL, World.WARE_IRONORE, World.WARE_IRON, World.WARE_GOLD, World.WARE_BEER, World.WARE_EGG};
 
     private int tradeNext(int curP1, int dir) {
         int idx = -1;
@@ -1325,6 +1345,8 @@ public class Hud {
             "18. Dorf (Baumenü → „Dorf“): Brauerei macht aus Getreide und Wasser Bier. Das Wirtshaus braucht Bier und Brot oder Fleisch – dann feiern die Leute, und alle Betriebe im Umkreis arbeiten 20 % schneller. Die Eselzucht (Getreide + Wasser) liefert Esel: Sie helfen auf vollen Wegen als zweiter Träger. Der Markt tauscht 2 gegen 1 (antippen und einstellen). Jede Kapelle bringt mehr Siedler. Je Hauptquartier, Lagerhaus, Hafen und Kapelle kommt alle 20 Sekunden ein Siedler dazu.",
             "19. Katapult und Münzen: Das Katapult (Militär) wirft Steine auf feindliche Wachgebäude in der Nähe und wirft Soldaten heraus. Die Münzprägerei (Metall) macht aus Gold und Kohle Münzen – damit lernen Soldaten doppelt so schnell.",
             "20. Jahreszeiten: Alle 8 Minuten wechselt die Jahreszeit (über der Minikarte). Im Winter liegt Schnee, Felder und Bäume wachsen nicht und Fischer fangen langsamer. Leg vorher Vorräte an!",
+            "21. Hühnerfarm (Baumenü → „Essen“): braucht Getreide und Wasser und legt Eier. Bergleute essen Eier genauso wie Fisch, Fleisch oder Brot. Ab und zu laufen ihre Hühner über die Wege.",
+            "22. Überraschungen: Manchmal taucht etwas Seltsames auf – Nessie in Seen, der Yeti im Winter in den Bergen, in der Sahara Mumien und ein Ufo. Schnell antippen: Es gibt ein Geschenk und einen Eintrag im Sammelbuch (Menü).",
             "Bedienen: Mit einem Finger schieben, mit zwei Fingern zoomen. „Bauplätze“ zeigt, wo was hinpasst: gelb = klein, orange = groß. „Auslastung“ zeigt, wie fleißig jedes Haus ist. Oben auf die Waren tippen öffnet das Lager. Die kleine Karte unten links bringt dich mit einem Tipp überall hin.",
     };
 
@@ -1480,6 +1502,70 @@ public class Hud {
     }
 
     /** Militär: Füllung und Stärke je Bereich */
+    /** Sammelbuch der Sichtungen */
+    private void bookWin(Canvas c, int vw, int vh) {
+        RectF r = window(c, vw, vh, 760 * u, 600 * u, "Sammelbuch");
+        int dark = 0xFF3B2A1A;
+        float x = r.left + 28 * u, y = r.top + 76 * u, in = r.width() - 56 * u;
+        y = wrap(c, "Ab und zu taucht auf der Karte etwas Seltsames auf. Schnell antippen, solange es zu sehen ist – dann gibt es ein Geschenk und einen Eintrag hier.", x, y, in, 16 * u, 0xFF6D5A44) + 10 * u;
+        String[] where = {"", "in Seen (nicht im Meer)", "im Winter in den Bergen", "in der Sahara, schwebt über die Karte", "in der Sahara, gern bei den Pyramiden"};
+        String[] gift = {"", "5 Fische", "5 Steine", "5 Münzen", "3 Gold"};
+        int total = 0;
+        for (int k = 1; k < World.NK; k++) {
+            int n = host.sightings(k);
+            total += n;
+            RectF rr = rect(x, y, x + in, y + 76 * u);
+            box(c, rr, n > 0 ? 0xFFE3F0D8 : 0xFFF7EEDA, 12 * u);
+            text(c, (n > 0 ? World.K_NAMES[k] : "???"), x + 18 * u, y + 30 * u, 21 * u, dark, true, Paint.Align.LEFT);
+            text(c, where[k] + " · Geschenk: " + gift[k], x + 18 * u, y + 56 * u, 15 * u, 0xFF6D5A44, false, Paint.Align.LEFT);
+            text(c, n + "×", rr.right - 18 * u, y + 46 * u, 28 * u, n > 0 ? 0xFF2E7D32 : 0xFF9E8E78, true, Paint.Align.RIGHT);
+            y += 86 * u;
+        }
+        String rank = total >= 25 ? "Sagenjäger-Meister" : total >= 10 ? "Monsterforscher" : total >= 3 ? "Neugieriger Siedler" : "Ahnungsloser Siedler";
+        text(c, "Gesamt: " + total + " – Titel: " + rank, x, y + 20 * u, 18 * u, dark, true, Paint.Align.LEFT);
+        wrap(c, "Außerdem: Holzfäller finden ganz selten eine Schatztruhe, und manchmal macht ein Träger ein Nickerchen.", x, y + 40 * u, in, 15 * u, 0xFF6D5A44);
+    }
+
+    private long fireStart = -1;
+
+    /** Feuerwerk beim Sieg (30 Sekunden) */
+    private void fireworks(Canvas c, int vw, int vh) {
+        boolean won = w.winner == me + 1 || w.mission > 0 && w.missionWon;
+        if (!won) {
+            fireStart = -1;
+            return;
+        }
+        long nowMs = System.currentTimeMillis();
+        if (fireStart < 0) fireStart = nowMs;
+        float t = (nowMs - fireStart) / 1000f;
+        if (t > 30) return;
+        int[] cols = {0xFFFF5252, 0xFFFFEB3B, 0xFF69F0AE, 0xFF40C4FF, 0xFFE040FB, 0xFFFFAB40};
+        for (int i = 0; i < 40; i++) {
+            float start = i * 0.7f + ((i * 37) % 10) * 0.05f;
+            float q = t - start;
+            if (q < 0 || q > 2.6f) continue;
+            float tx = vw * (0.12f + ((i * 53) % 76) / 100f), ty = vh * (0.12f + ((i * 29) % 30) / 100f);
+            int col = cols[i % cols.length];
+            if (q < 0.8f) {
+                float f = q / 0.8f;
+                float yy = vh - (vh - ty) * f;
+                p.setColor(0xFFFFF3C4);
+                c.drawCircle(tx, yy, 3 * u, p);
+                p.setColor(0x80FFB74D);
+                c.drawCircle(tx, yy + 10 * u, 2 * u, p);
+            } else {
+                float f = (q - 0.8f) / 1.8f;
+                int a = (int) (255 * (1 - f));
+                p.setColor((a << 24) | (col & 0xFFFFFF));
+                for (int k = 0; k < 18; k++) {
+                    double ang = k * Math.PI * 2 / 18 + i;
+                    float rr = (20 + 110 * (1 - (1 - f) * (1 - f))) * u;
+                    c.drawCircle(tx + (float) Math.cos(ang) * rr, ty + (float) Math.sin(ang) * rr + f * f * 40 * u, 3.2f * u * (1 - f * 0.6f), p);
+                }
+            }
+        }
+    }
+
     private void militaryWin(Canvas c, int vw, int vh) {
         RectF r = window(c, vw, vh, 980 * u, 680 * u, "Militär");
         int dark = 0xFF3B2A1A;
@@ -1551,11 +1637,12 @@ public class Hud {
             });
             return;
         }
-        float tg = 8 * u, tw = (in - 3 * tg) / 4;
+        int nCh = Missions.CHAPTERS.length;
+        float tg = 8 * u, tw = (in - (nCh - 1) * tg) / nCh;
         for (int k = 0; k < Missions.CHAPTERS.length; k++) {
             final int kk = k;
             boolean open = k == 0 || host.missionDone(Missions.CHAPTERS[k][0] - 1) || host.missionDone(Missions.CHAPTERS[k][0]);
-            button(c, x + k * (tw + tg), y - 8 * u, tw, 44 * u, "Kapitel " + Missions.CHAPTER_NAMES[k], chapter == k ? 0xFF1565C0 : open ? 0xFFA8957A : 0xFFCFC3B0, true,
+            button(c, x + k * (tw + tg), y - 8 * u, tw, 44 * u, "Kap. " + Missions.CHAPTER_NAMES[k], chapter == k ? 0xFF1565C0 : open ? 0xFFA8957A : 0xFFCFC3B0, true,
                     () -> chapter = kk);
         }
         y += 48 * u;

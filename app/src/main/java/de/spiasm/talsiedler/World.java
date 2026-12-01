@@ -22,8 +22,8 @@ public class World implements Serializable {
     public static int W = 72, H = 72, N = W * H;
     public static final int[] MAP_SIZES = {72, 128, 192, 256};
     public static final String[] SIZE_NAMES = {"Klein", "Mittel", "Groß", "Riesig"};
-    public static final int MT_RANDOM = 0, MT_ALLGAEU = 1, MT_ALPS = 2, MT_NORTHSEA = 3, MT_SAHARA = 4, MT_DOLOMITES = 5, MT_ETNA = 6, MT_CARIB = 7;
-    public static final String[] MAP_NAMES = {"Zufall", "Allgäu", "Alpen", "Nordsee", "Sahara", "Dolomiten", "Ätna", "Karibik"};
+    public static final int MT_RANDOM = 0, MT_ALLGAEU = 1, MT_ALPS = 2, MT_NORTHSEA = 3, MT_SAHARA = 4, MT_DOLOMITES = 5, MT_ETNA = 6, MT_CARIB = 7, MT_SAGA = 8;
+    public static final String[] MAP_NAMES = {"Zufall", "Allgäu", "Alpen", "Nordsee", "Sahara", "Dolomiten", "Ätna", "Karibik", "Sagenland"};
     public static final String[] MAP_INFO = {
             "Gemischt, wie bisher.",
             "Flachland: viel Wiese und Wald, kaum Berge – gut zum Lernen.",
@@ -32,7 +32,8 @@ public class World implements Serializable {
             "Wüste: viel Sand (dort nur Wege und Fahnen), gebaut wird in den grünen Oasen.",
             "Felsig: viele Steine und Felsen, Holz ist knapp.",
             "Vulkan: glühende Lava (nicht betretbar), dafür viel Kohle und Gold.",
-            "Inselwelt ohne Sandbänke: die anderen Inseln erreichst du nur mit dem Schiff (Hafen, Werft, Expedition)."};
+            "Inselwelt ohne Sandbänke: die anderen Inseln erreichst du nur mit dem Schiff (Hafen, Werft, Expedition).",
+            "Fantasy: im Westen grüne Hügelwiesen, in der Mitte ein finsterer Wald, dahinter Berge mit Pässen und im Osten ein Aschefeld mit großem Vulkan."};
 
     public static void setSize(int w, int h) {
         W = w;
@@ -54,18 +55,18 @@ public class World implements Serializable {
     public static final int WARE_LOG = 0, WARE_BOARD = 1, WARE_STONE = 2, WARE_FISH = 3, WARE_MEAT = 4, WARE_BREAD = 5,
             WARE_GRAIN = 6, WARE_FLOUR = 7, WARE_WATER = 8, WARE_PIG = 9, WARE_COAL = 10, WARE_IRONORE = 11, WARE_GOLD = 12,
             WARE_IRON = 13, T_AXE = 14, T_SAW = 15, T_PICK = 16, T_HAMMER = 17, T_SHOVEL = 18, T_ROD = 19, T_SCYTHE = 20,
-            T_BOW = 21, T_CLEAVER = 22, T_ROLLER = 23, WARE_SWORD = 24, WARE_SHIELD = 25, WARE_BOAT = 26, WARE_BEER = 27, WARE_COIN = 28, NWARES = 29, FIRST_TOOL = 14, NTOOLS = 10;
+            T_BOW = 21, T_CLEAVER = 22, T_ROLLER = 23, WARE_SWORD = 24, WARE_SHIELD = 25, WARE_BOAT = 26, WARE_BEER = 27, WARE_COIN = 28, WARE_EGG = 29, NWARES = 30, FIRST_TOOL = 14, NTOOLS = 10;
     public static final String[] WARE_NAMES = {"Baumstamm", "Brett", "Stein", "Fisch", "Fleisch", "Brot", "Getreide", "Mehl",
             "Wasser", "Schwein", "Kohle", "Eisenerz", "Gold", "Eisen", "Axt", "Säge", "Spitzhacke", "Hammer", "Schaufel", "Angel",
-            "Sense", "Bogen", "Beil", "Nudelholz", "Schwert", "Schild", "Boot", "Bier", "Münze"};
+            "Sense", "Bogen", "Beil", "Nudelholz", "Schwert", "Schild", "Boot", "Bier", "Münze", "Ei"};
     public static final String[] WARE_PLURAL = {"Baumstämme", "Bretter", "Steine", "Fische", "Fleisch", "Brote", "Getreide", "Mehl",
             "Wasser", "Schweine", "Kohle", "Eisenerz", "Gold", "Eisen", "Äxte", "Sägen", "Spitzhacken", "Hämmer", "Schaufeln", "Angeln",
-            "Sensen", "Bögen", "Beile", "Nudelhölzer", "Schwerter", "Schilde", "Boote", "Bier", "Münzen"};
+            "Sensen", "Bögen", "Beile", "Nudelhölzer", "Schwerter", "Schilde", "Boote", "Bier", "Münzen", "Eier"};
     /** Bodenschätze: 1 Kohle, 2 Eisen, 3 Gold, 4 Granit */
     public static final String[] RES_NAMES = {"", "Kohle", "Eisenerz", "Gold", "Granit"};
 
     public static boolean isFood(int t) {
-        return t == WARE_FISH || t == WARE_MEAT || t == WARE_BREAD;
+        return t == WARE_FISH || t == WARE_MEAT || t == WARE_BREAD || t == WARE_EGG;
     }
 
     public static boolean isTool(int t) {
@@ -80,36 +81,36 @@ public class World implements Serializable {
     public static final int B_HQ = 0, B_WOOD = 1, B_FOREST = 2, B_QUARRY = 3, B_SAW = 4, B_GUARD = 5, B_TOWER = 6,
             B_FISH = 7, B_HUNT = 8, B_WELL = 9, B_FARM = 10, B_MILL = 11, B_BAKERY = 12, B_PIGS = 13, B_BUTCHER = 14,
             B_COAL = 15, B_IRON = 16, B_GOLD = 17, B_GRANITE = 18, B_SMELTER = 19, B_TOOLS = 20, B_STORE = 21, B_SCOUT = 22, B_ARMORY = 23, B_FORT = 24, B_HARBOR = 25, B_SHIPYARD = 26,
-            B_CATAPULT = 27, B_BREWERY = 28, B_INN = 29, B_DONKEY = 30, B_MINT = 31, B_MARKET = 32, B_CHAPEL = 33, NB = 34;
+            B_CATAPULT = 27, B_BREWERY = 28, B_INN = 29, B_DONKEY = 30, B_MINT = 31, B_MARKET = 32, B_CHAPEL = 33, B_HENS = 34, NB = 35;
     public static final String[] B_NAMES = {"Hauptquartier", "Holzfäller", "Förster", "Steinbruch", "Sägewerk", "Wachstube", "Wachturm",
             "Fischer", "Jäger", "Brunnen", "Bauernhof", "Mühle", "Bäckerei", "Schweinezucht", "Metzgerei",
             "Kohlemine", "Eisenmine", "Goldmine", "Granitmine", "Eisenschmelze", "Werkzeugmacher", "Lagerhaus", "Späherhütte", "Waffenschmied", "Festung", "Hafen", "Werft",
-            "Katapult", "Brauerei", "Wirtshaus", "Eselzucht", "Münzprägerei", "Markt", "Kapelle"};
+            "Katapult", "Brauerei", "Wirtshaus", "Eselzucht", "Münzprägerei", "Markt", "Kapelle", "Hühnerfarm"};
     /** 1 klein, 2 mittel, 3 groß, 4 Mine (auf dem Berg) */
-    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1};
+    public static final int[] B_SIZE = {3, 1, 1, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 2, 4, 4, 4, 4, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2};
     public static final int[][] B_COST = {{0, 0, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 2}, {0, 2, 1}, {0, 4, 3},
             {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 3, 3}, {0, 2, 2}, {0, 2, 2}, {0, 3, 2}, {0, 2, 2},
             {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 4, 0}, {0, 2, 3}, {0, 2, 2}, {0, 4, 3}, {0, 2, 1}, {0, 2, 3}, {0, 6, 7}, {0, 5, 5}, {0, 4, 2},
-            {0, 4, 2}, {0, 2, 2}, {0, 3, 2}, {0, 3, 2}, {0, 2, 3}, {0, 3, 2}, {0, 2, 3}};
-    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 6, 0, 0, 0, 0, 0, 0, 0, 0};
+            {0, 4, 2}, {0, 2, 2}, {0, 3, 2}, {0, 3, 2}, {0, 2, 3}, {0, 3, 2}, {0, 2, 3}, {0, 2, 2}};
+    public static final int[] B_RADIUS = {9, 0, 0, 0, 0, 6, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     /** Platz für Soldaten */
-    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0, 0, 0, 16, 0, 8, 0, 0, 0, 0};
+    public static final int[] B_CAP = {0, 0, 0, 0, 0, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    public static final int[] B_WORK_RADIUS = {0, 6, 5, 7, 0, 0, 0, 6, 10, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0, 0, 0, 17, 0, 0, 0, 0, 16, 0, 8, 0, 0, 0, 0, 0};
     /** was ein Gebäude verarbeitet (Minen: eins der drei Nahrungsmittel) */
     public static final int[][] RECIPE_IN = {{}, {}, {}, {}, {WARE_LOG}, {}, {}, {}, {}, {}, {}, {WARE_GRAIN},
-            {WARE_FLOUR, WARE_WATER}, {WARE_GRAIN, WARE_WATER}, {WARE_PIG}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
-            {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD}, {WARE_FISH, WARE_MEAT, WARE_BREAD},
+            {WARE_FLOUR, WARE_WATER}, {WARE_GRAIN, WARE_WATER}, {WARE_PIG}, {WARE_FISH, WARE_MEAT, WARE_BREAD, WARE_EGG},
+            {WARE_FISH, WARE_MEAT, WARE_BREAD, WARE_EGG}, {WARE_FISH, WARE_MEAT, WARE_BREAD, WARE_EGG}, {WARE_FISH, WARE_MEAT, WARE_BREAD, WARE_EGG},
             {WARE_IRONORE, WARE_COAL}, {WARE_IRON, WARE_BOARD}, {}, {}, {WARE_IRON, WARE_COAL}, {}, {}, {WARE_BOARD},
-            {WARE_STONE}, {WARE_GRAIN, WARE_WATER}, {WARE_BEER, WARE_BREAD, WARE_MEAT}, {WARE_GRAIN, WARE_WATER}, {WARE_GOLD, WARE_COAL}, {}, {}};
+            {WARE_STONE}, {WARE_GRAIN, WARE_WATER}, {WARE_BEER, WARE_BREAD, WARE_MEAT}, {WARE_GRAIN, WARE_WATER}, {WARE_GOLD, WARE_COAL}, {}, {}, {WARE_GRAIN, WARE_WATER}};
     /** was drinnen hergestellt wird (-1 = draußen gearbeitet, -2 = Werkzeug nach Wahl) */
     public static final int[] RECIPE_OUT = {-1, -1, -1, -1, WARE_BOARD, -1, -1, -1, -1, WARE_WATER, -1, WARE_FLOUR, WARE_BREAD,
             WARE_PIG, WARE_MEAT, WARE_COAL, WARE_IRONORE, WARE_GOLD, WARE_STONE, WARE_IRON, -2, -1, -1, -3, -1, -1, -4,
-            -5, WARE_BEER, -6, -7, WARE_COIN, -8, -1};
-    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0, 0, 10, 8, 9, 10, 14, 10, 10, 0};
+            -5, WARE_BEER, -6, -7, WARE_COIN, -8, -1, WARE_EGG};
+    public static final float[] RECIPE_TIME = {0, 0, 0, 0, 6, 0, 0, 0, 0, 9, 0, 8, 8, 14, 7, 9, 9, 9, 9, 9, 11, 0, 0, 12, 0, 0, 10, 8, 9, 10, 14, 10, 10, 0, 8};
     public static final String[] WORK_TEXT = {"", "", "", "", "Sägt Bretter", "", "", "", "", "Holt Wasser", "", "Mahlt Getreide",
             "Backt Brot", "Füttert die Schweine", "Schlachtet ein Schwein", "Baut Kohle ab", "Baut Eisenerz ab", "Baut Gold ab",
             "Haut Granit", "Schmilzt Eisen", "Macht Werkzeug", "", "", "Schmiedet Waffen", "", "", "Baut ein Schiff",
-            "Zielt und wirft", "Braut Bier", "Schenkt aus – die Leute feiern", "Füttert die Esel", "Prägt Münzen", "Handelt", ""};
+            "Zielt und wirft", "Braut Bier", "Schenkt aus – die Leute feiern", "Füttert die Esel", "Prägt Münzen", "Handelt", "", "Füttert die Hühner und sammelt Eier"};
 
     public static boolean isMilitary(int type) {
         return type == B_GUARD || type == B_TOWER || type == B_FORT;
@@ -133,18 +134,18 @@ public class World implements Serializable {
     public static final int J_CARRIER = 0, J_BUILDER = 1, J_WOODCUTTER = 2, J_FORESTER = 3, J_MASON = 4, J_SAWYER = 5, J_SOLDIER = 6,
             J_FISHER = 7, J_HUNTER = 8, J_WELL = 9, J_FARMER = 10, J_MILLER = 11, J_BAKER = 12, J_PIGGER = 13, J_BUTCHER = 14,
             J_MINER = 15, J_SMELTER = 16, J_SMITH = 17, J_SCOUT = 18, J_GEOLOGIST = 19, J_ARMORER = 20,
-            J_CATAPULT = 21, J_BREWER = 22, J_INNKEEPER = 23, J_BREEDER = 24, J_MINTER = 25, J_TRADER = 26, NJ = 27;
+            J_CATAPULT = 21, J_BREWER = 22, J_INNKEEPER = 23, J_BREEDER = 24, J_MINTER = 25, J_TRADER = 26, J_HENS = 27, NJ = 28;
     public static final String[] J_NAMES = {"Träger", "Bauarbeiter", "Holzfäller", "Förster", "Steinmetz", "Schreiner", "Soldat",
             "Fischer", "Jäger", "Brunnenbauer", "Bauer", "Müller", "Bäcker", "Schweinezüchter", "Metzger", "Bergmann", "Schmelzer",
             "Werkzeugmacher", "Späher", "Geologe", "Waffenschmied",
-            "Katapultmann", "Brauer", "Wirt", "Eselzüchter", "Münzpräger", "Händler"};
+            "Katapultmann", "Brauer", "Wirt", "Eselzüchter", "Münzpräger", "Händler", "Hühnerbäuerin"};
     /** Werkzeug, das ein Beruf braucht (-1 = keins) */
     public static final int[] J_TOOL = {-1, T_HAMMER, T_AXE, T_SHOVEL, T_PICK, T_SAW, -1, T_ROD, T_BOW, -1, T_SCYTHE, -1, T_ROLLER,
-            -1, T_CLEAVER, T_PICK, -1, -1, -1, T_HAMMER, T_HAMMER, -1, -1, -1, -1, -1, -1};
+            -1, T_CLEAVER, T_PICK, -1, -1, -1, T_HAMMER, T_HAMMER, -1, -1, -1, -1, -1, -1, -1};
     /** Beruf je Gebäude */
     public static final int[] B_JOB = {-1, J_WOODCUTTER, J_FORESTER, J_MASON, J_SAWYER, J_SOLDIER, J_SOLDIER, J_FISHER, J_HUNTER,
             J_WELL, J_FARMER, J_MILLER, J_BAKER, J_PIGGER, J_BUTCHER, J_MINER, J_MINER, J_MINER, J_MINER, J_SMELTER, J_SMITH, -1, J_SCOUT, J_ARMORER, J_SOLDIER, -1, J_SAWYER,
-            J_CATAPULT, J_BREWER, J_INNKEEPER, J_BREEDER, J_MINTER, J_TRADER, -1};
+            J_CATAPULT, J_BREWER, J_INNKEEPER, J_BREEDER, J_MINTER, J_TRADER, -1, J_HENS};
 
     // Siedler-Zustände
     static final int S_TO_SITE = 1, S_INSIDE = 2, S_OUT_GO = 3, S_WORK = 4, S_OUT_BACK = 5, S_DELIVER = 6,
@@ -202,6 +203,18 @@ public class World implements Serializable {
         public boolean reserved;
     }
 
+    /** Überraschung auf der Karte: Nessie, Yeti, Ufo, Mumie (bei allen Spielern gleich) */
+    public static class Critter implements Serializable {
+        private static final long serialVersionUID = 1L;
+        public int id, kind, node, next = -1;
+        public float prog, timer, age, life, stepTime = 2f;
+        /** angetippt: verschwindet gleich */
+        public boolean caught;
+    }
+
+    public static final int K_NESSIE = 1, K_YETI = 2, K_UFO = 3, K_MUMMY = 4, NK = 5;
+    public static final String[] K_NAMES = {"", "Nessie", "Yeti", "Ufo", "Mumie"};
+
     /** Fischerboot: bleibt für immer in seinem Gewässer */
     /** Seeschiff: bringt Waren zwischen Häfen und fährt auf Expedition */
     public static class Ship implements Serializable {
@@ -234,6 +247,14 @@ public class World implements Serializable {
     public transient ArrayList<float[]> shots;
     int lastSeason = -1;
     public boolean missionWon;
+    /** Überraschungen */
+    public ArrayList<Critter> critters;
+    float critterT;
+    long critterRng;
+    /** Pyramiden in der Wüste (Felder) */
+    public int[] pyramids;
+    /** Schatzfunde zählen (für Abwechslung, gleich bei allen) */
+    int chopCount;
     float missionT;
     /** Spielzeit (s), als die Mission geschafft war */
     public float missionWonT;
@@ -908,7 +929,7 @@ public class World implements Serializable {
 
     // ---------------- Befehle (für Bedienung und 2-Spieler) ----------------
 
-    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19, C_MILZONE = 20, C_STOREMODE = 21, C_CLEARSTORE = 22, C_CLEARMINES = 23;
+    public static final int C_BUILD = 1, C_FLAG = 2, C_ROAD = 3, C_REMOVE = 4, C_STOP = 5, C_GEO = 6, C_PRIO = 7, C_TOOLPRIO = 8, C_SCOUT = 9, C_ATTACK = 10, C_MILSET = 11, C_MILPREF = 12, C_EXPO = 13, C_EXPOGO = 14, C_EXPOSTOP = 15, C_EXPOCANCEL = 16, C_EXPODIR = 17, C_EXPOHOME = 18, C_TRADE = 19, C_MILZONE = 20, C_STOREMODE = 21, C_CLEARSTORE = 22, C_CLEARMINES = 23, C_CRITTER = 24;
 
     /** Befehl ausführen: {Art, Spieler, a, b} */
     public boolean apply(int[] c) {
@@ -994,6 +1015,38 @@ public class World implements Serializable {
                 b.clearMsg = false;
                 return true;
             }
+            case C_CRITTER: {
+                if (critters == null) return false;
+                for (Critter k : critters)
+                    if (k.id == c[2] && !k.caught) {
+                        k.caught = true;
+                        k.life = Math.min(k.life, k.age + 2.5f);
+                        Building h = nearestStore(pl, k.node);
+                        String txt;
+                        switch (k.kind) {
+                            case K_NESSIE:
+                                txt = "Du hast Nessie gesehen! Sie schenkt dir 5 Fische.";
+                                if (h != null) h.stock[WARE_FISH] += 5;
+                                ev(E_SPLASH, k.node);
+                                break;
+                            case K_YETI:
+                                txt = "Der Yeti winkt dir zu und rollt 5 Steine ins Tal.";
+                                if (h != null) h.stock[WARE_STONE] += 5;
+                                break;
+                            case K_UFO:
+                                txt = "Das Ufo wirft ein Geschenk ab: 5 Münzen!";
+                                if (h != null) h.stock[WARE_COIN] += 5;
+                                break;
+                            default:
+                                txt = "Die Mumie ist zu Staub zerfallen! Übrig bleiben 3 Gold.";
+                                if (h != null) h.stock[WARE_GOLD] += 3;
+                                break;
+                        }
+                        msg(txt, k.node, pl);
+                        return true;
+                    }
+                return false;
+            }
             case C_CLEARMINES: {
                 int n = 0;
                 for (Building b : new ArrayList<>(buildings.values()))
@@ -1051,6 +1104,7 @@ public class World implements Serializable {
         for (Flag f : flags.values()) h = h * 31 + f.id + f.wares.size();
         for (int n = 0; n < N; n += 7) h = h * 31 + obj[n] * 3 + objVal[n];
         if (animals != null) for (Animal a : animals) h = h * 31 + a.id + a.node * 5 + (a.next + 1);
+        if (critters != null) for (Critter k : critters) h = h * 31 + k.id * 3 + k.node * 7 + k.kind + (k.caught ? 5 : 0);
         if (boats != null) for (Boat bt : boats) h = h * 31 + bt.id + bt.node * 3 + bt.user;
         if (ships != null) for (Ship sh : ships) h = h * 31 + sh.id + sh.node * 3 + sh.state * 7 + sh.load() * 11;
         h = h * 31 + donkeys0 * 7 + donkeys1 + (storeEven0 ? 3 : 0);
@@ -1094,13 +1148,14 @@ public class World implements Serializable {
             case MT_DOLOMITES: water = 0.27f; mount = 0.6f; forestThr = 0.66f; forestDens = 0.55f; rockThr = 0.55f; rockP = 0.65f; break;
             case MT_ETNA: water = 0.25f; mount = 0.58f; forestThr = 0.6f; break;
             case MT_CARIB: water = 0.55f; mount = 0.71f; forestThr = 0.58f; center = 0.62f; break;
+            case MT_SAGA: water = 0.2f; mount = 0.86f; forestThr = 0.6f; break;
         }
         float[] land = fbm(rng), forest = fbm(rng), rocks = fbm(rng), bumps = noiseGrid(4, rng);
         float[] extra = t == MT_SAHARA || t == MT_ETNA ? fbm(rng) : null;
         int cy = H / 2;
         if ((cy & 1) == 1) cy++;
         int off = Math.max(17, W / 4);
-        int[] centers = players > 1 ? new int[]{cy * W + off, cy * W + W - 1 - off} : new int[]{cy * W + W / 2};
+        int[] centers = players > 1 ? new int[]{cy * W + off, cy * W + W - 1 - off} : new int[]{cy * W + (t == MT_SAGA ? off : W / 2)};
         for (int n = 0; n < N; n++) {
             int x = n % W, y = n / W;
             float v = land[n];
@@ -1125,6 +1180,7 @@ public class World implements Serializable {
             }
         }
         if (t == MT_NORTHSEA) connectIslands(centers);
+        float[] sagaN = t == MT_SAGA ? sagaShape(centers, cy) : null;
         // Sand am Ufer
         for (int n = 0; n < N; n++) {
             if (terrain[n] != T_GRASS) continue;
@@ -1176,8 +1232,17 @@ public class World implements Serializable {
             int dc = 999;
             for (int c : centers) dc = Math.min(dc, dist(n, c));
             if (terrain[n] == T_GRASS && dc > 3) {
-                float dens = dc < 10 ? 0.35f : forestDens;
-                if (forest[n] > forestThr && rng.nextFloat() < dens) {
+                float dens = dc < 10 ? 0.35f : forestDens, thr = forestThr;
+                if (sagaN != null) {
+                    int x = n % W, y = n / W;
+                    if (x >= W * 36 / 100 && x < W * 58 / 100) {
+                        // der finstere Wald: dicht, nur Lichtungen und der Weg bleiben frei
+                        boolean free = Math.abs(y - cy) <= 1 || sagaN[n] > 0.72f;
+                        thr = free ? 2f : 0.25f;
+                        dens = free ? 0 : 0.93f;
+                    } else if (x < W * 36 / 100) thr = 0.7f;
+                }
+                if (forest[n] > thr && rng.nextFloat() < dens) {
                     obj[n] = O_TREE;
                     objVal[n] = (byte) (rng.nextFloat() < 0.85f ? 3 : rng.nextInt(3));
                 } else if (rocks[n] > rockThr && rng.nextFloat() < rockP) {
@@ -1189,12 +1254,15 @@ public class World implements Serializable {
                 objVal[n] = (byte) (2 + rng.nextInt(3));
             }
         }
+        if (t == MT_SAHARA) placePyramids(centers);
         res = new byte[N];
         resAmt = new byte[N];
         fish = new byte[N];
         sign = new byte[N];
         signT = new float[N];
         animals = new ArrayList<>();
+        critters = new ArrayList<>();
+        critterRng = seed * 2862933555777941757L + 3037000493L;
         boats = new ArrayList<>();
         ships = new ArrayList<>();
         profs0 = new int[NJ];
@@ -1212,6 +1280,106 @@ public class World implements Serializable {
         for (int i = 0; i < na; i++) spawnAnimal(centers);
         toolsGiven = true;
         recomputeTerritory();
+    }
+
+    /** Sagenland formen: Gebirgszug mit Pässen, Aschefeld, Vulkan, Fluss, Teiche. Liefert ein Rauschen für Lichtungen. */
+    private float[] sagaShape(int[] centers, int cy) {
+        Random sr = new Random(seed * 31 + 7);
+        float[] nz = fbm(sr), nz2 = noiseGrid(5, sr);
+        int ridge0 = W * 58 / 100, ridge1 = W * 64 / 100;
+        int vy = Math.max(6, H * 28 / 100), vx = W * 85 / 100, vnode = vy * W + vx, R = Math.max(5, W / 11);
+        int riverY = cy + Math.max(10, H / 5);
+        for (int n = 0; n < N; n++) {
+            int x = n % W, y = n / W;
+            int dc = 999;
+            for (int c : centers) dc = Math.min(dc, dist(n, c));
+            if (dc < 7) continue;
+            int edge = Math.min(Math.min(x, W - 1 - x), Math.min(y, H - 1 - y));
+            if (edge < 3) continue;
+            // Gebirgszug mit drei Pässen
+            int wave = (int) Math.round(Math.sin(y * 0.11) * 3 + Math.sin(y * 0.29 + 1) * 1.5);
+            int rr = ridge1 + wave + (int) ((nz2[n] - 0.5f) * 5);
+            if (x >= ridge0 + wave && x <= rr && terrain[n] != T_WATER) {
+                boolean pass = Math.abs(y - cy) <= 2 || Math.abs(y - (cy - H / 4)) <= 1 || Math.abs(y - (cy + H / 4)) <= 1;
+                if (!pass) {
+                    terrain[n] = T_MOUNTAIN;
+                    height[n] = (byte) Math.min(9, 4 + (int) (nz[n] * 5));
+                }
+                continue;
+            }
+            // Osten: Aschefeld
+            if (x > rr && terrain[n] == T_GRASS && nz[n] < 0.64f) {
+                terrain[n] = T_SAND;
+                height[n] = (byte) (1 + (int) (nz2[n] * 2f));
+            }
+            // Vulkan
+            int dv = dist(n, vnode);
+            float rv = R + (nz2[n] - 0.5f) * 9 + (nz[n] - 0.5f) * 4;
+            if (dv <= rv && dc > 9) {
+                terrain[n] = dv <= Math.max(1, R / 4) ? T_LAVA : T_MOUNTAIN;
+                height[n] = (byte) Math.max(3, Math.min(9, 9 - dv * 5 / R));
+            }
+            // Westen: kleine Teiche
+            if (x < ridge0 * 6 / 10 && nz[n] > 0.7f && nz2[n] > 0.6f && dc > 9 && terrain[n] == T_GRASS) {
+                terrain[n] = T_WATER;
+                height[n] = 0;
+            }
+        }
+        // Lavaströme vom Krater nach unten
+        for (int k = 0; k < 3; k++) {
+            int n = vnode;
+            int[] dirs = {2, 3, 1};
+            for (int step = 0; step < R + 3; step++) {
+                int m = nb(n, step % 3 == 0 ? dirs[k] : (k == 0 ? 3 : k == 1 ? 2 : 4));
+                if (m < 0) break;
+                n = m;
+                if (terrain[n] == T_MOUNTAIN || terrain[n] == T_SAND) {
+                    terrain[n] = T_LAVA;
+                    if (height[n] < 2) height[n] = 2;
+                }
+            }
+        }
+        // Fluss von den Bergen nach Westen, mit Furten
+        if (riverY < H - 5)
+            for (int x = W * 12 / 100; x < ridge0; x++) {
+                if (x % 13 < 2) continue;
+                int y = riverY + (int) Math.round(Math.sin(x * 0.23) * 2.5);
+                for (int dy = 0; dy <= (x % 3 == 0 ? 1 : 0); dy++) {
+                    int yy = y + dy;
+                    if (yy < 3 || yy >= H - 3) continue;
+                    int n = yy * W + x;
+                    int dc = 999;
+                    for (int c : centers) dc = Math.min(dc, dist(n, c));
+                    if (dc < 7) continue;
+                    terrain[n] = T_WATER;
+                    height[n] = 0;
+                }
+            }
+        return nz2;
+    }
+
+    /** Sahara: ein paar Pyramiden als Deko (dort taucht gern die Mumie auf) */
+    private void placePyramids(int[] centers) {
+        Random pr = new Random(seed * 17 + 3);
+        int want = 1 + N / 9000;
+        ArrayList<Integer> got = new ArrayList<>();
+        for (int tries = 0; tries < 3000 && got.size() < want; tries++) {
+            int n = pr.nextInt(N);
+            int dc = 999;
+            for (int c : centers) dc = Math.min(dc, dist(n, c));
+            if (dc < 15) continue;
+            boolean ok = true;
+            for (int m : around(n, 2)) if (terrain[m] != T_SAND || obj[m] != O_NONE) ok = false;
+            for (int g : got) if (dist(g, n) < 20) ok = false;
+            if (!ok) continue;
+            got.add(n);
+            for (int m : around(n, 1)) {
+                obj[m] = O_BLOCK;
+                objId[m] = -1;
+            }
+        }
+        pyramids = new int[got.size()];
+        for (int i = 0; i < pyramids.length; i++) pyramids[i] = got.get(i);
     }
 
     /** Tierzahl passend zur Kartengröße und -art */
@@ -1345,6 +1513,10 @@ public class World implements Serializable {
             if (terrain[n] != T_MOUNTAIN) continue;
             float coal = a[n] * 1.0f, iron = b[n] * 0.92f, gold = c[n] * (mapType == MT_ETNA ? 0.85f : 0.62f), gran = d[n] * 0.8f;
             if (mapType == MT_ETNA) coal *= 1.12f;
+            if (mapType == MT_SAGA && n % W > W * 62 / 100) {
+                gold *= 1.35f;
+                iron *= 1.15f;
+            }
             float max = Math.max(Math.max(coal, iron), Math.max(gold, gran));
             int t = max == coal ? 1 : max == iron ? 2 : max == gold ? 3 : 4;
             if (max < 0.35f) t = r.nextFloat() < 0.5f ? 4 : 0;
@@ -1579,7 +1751,7 @@ public class World implements Serializable {
     /** Größte Gebäudegröße, die hier gebaut werden kann (0 = nichts). */
     /** Baugrund: Gras, in der Wüste auch Sand */
     boolean buildGround(int n) {
-        return terrain[n] == T_GRASS || mapType == MT_SAHARA && terrain[n] == T_SAND;
+        return terrain[n] == T_GRASS || (mapType == MT_SAHARA || mapType == MT_SAGA) && terrain[n] == T_SAND;
     }
 
     public int buildSize(int n, int pl) {
@@ -2082,6 +2254,8 @@ public class World implements Serializable {
 
     /** Nach dem Laden eines älteren Spielstands fehlende Teile ergänzen. */
     public void fixup() {
+        if (critters == null) critters = new ArrayList<>();
+        if (critterRng == 0) critterRng = seed * 2862933555777941757L + 3037000493L;
         if (mapW <= 0 || mapH <= 0 || mapW * mapH != terrain.length) {
             mapW = mapH = (int) Math.round(Math.sqrt(terrain.length));
         }
@@ -2793,6 +2967,7 @@ public class World implements Serializable {
             case WARE_STONE: return 8;
             case WARE_FISH: case WARE_BREAD: return 3;
             case WARE_MEAT: return 2;
+            case WARE_EGG: return 2;
             default: return 0;
         }
     }
@@ -4295,6 +4470,7 @@ public class World implements Serializable {
         }
         for (int i = falls.size() - 1; i >= 0; i--) if (time - falls.get(i)[1] > 3f) falls.remove(i);
         animalsTick(dt);
+        crittersTick(dt);
         for (Settler s : new ArrayList<>(settlers.values())) {
             if (!settlers.containsKey(s.id)) continue;
             if (s.pause > 0) {
@@ -4318,6 +4494,125 @@ public class World implements Serializable {
             }
             think(s, dt);
         }
+    }
+
+    /** nächstes eigenes Lager (für Geschenke) */
+    Building nearestStore(int pl, int n) {
+        Building best = null;
+        int bd = Integer.MAX_VALUE;
+        for (Building b : buildings.values())
+            if (b.player == pl && b.done && isStorage(b)) {
+                int d = dist(b.node, n);
+                if (d < bd || d == bd && best != null && b.id < best.id) {
+                    bd = d;
+                    best = b;
+                }
+            }
+        return best;
+    }
+
+    private int crand(int bound) {
+        critterRng = critterRng * 6364136223846793005L + 1442695040888963407L;
+        return (int) ((critterRng >>> 33) % bound);
+    }
+
+    private boolean critterOk(int kind, int n) {
+        if (n < 0) return false;
+        switch (kind) {
+            case K_NESSIE: {
+                if (terrain[n] != T_WATER) return false;
+                for (int d = 0; d < 6; d++) {
+                    int m = nb(n, d);
+                    if (m < 0 || terrain[m] != T_WATER) return false;
+                }
+                return true;
+            }
+            case K_YETI:
+                return terrain[n] == T_MOUNTAIN;
+            case K_UFO:
+                return true;
+            default:
+                return terrain[n] == T_SAND && obj[n] == O_NONE;
+        }
+    }
+
+    /** Ab und zu taucht etwas Seltsames auf */
+    private void crittersTick(float dt) {
+        if (critters == null) return;
+        critterT += dt;
+        if (critterT >= 30f) {
+            critterT = 0;
+            for (int kind = 1; kind < NK; kind++) {
+                boolean have = false;
+                for (Critter k : critters) if (k.kind == kind) have = true;
+                if (have) continue;
+                int chance = kind == K_NESSIE ? 40 : kind == K_YETI ? 24 : kind == K_UFO ? 50 : 30;
+                if (kind == K_YETI && !winter()) continue;
+                if ((kind == K_UFO || kind == K_MUMMY) && mapType != MT_SAHARA) continue;
+                if (crand(chance) != 0) continue;
+                spawnCritter(kind);
+            }
+        }
+        for (java.util.Iterator<Critter> it = critters.iterator(); it.hasNext(); ) {
+            Critter k = it.next();
+            k.age += dt;
+            if (k.age >= k.life) {
+                it.remove();
+                continue;
+            }
+            if (k.caught) continue;
+            if (k.next >= 0) {
+                k.prog += dt / k.stepTime;
+                if (k.prog >= 1f) {
+                    k.node = k.next;
+                    k.next = -1;
+                    k.prog = 0;
+                    k.timer = k.kind == K_UFO ? 0 : 1f + crand(30) / 10f;
+                }
+                continue;
+            }
+            k.timer -= dt;
+            if (k.timer > 0) continue;
+            int m = k.kind == K_UFO ? nb(k.node, (k.id & 1) == 0 ? 0 : 3) : nb(k.node, crand(6));
+            if (critterOk(k.kind, m)) k.next = m;
+            else if (k.kind == K_UFO) k.life = Math.min(k.life, k.age + 2f);
+            else k.timer = 0.6f;
+        }
+    }
+
+    /** Gewässer berührt den Kartenrand? (dann ist es Meer, kein See) */
+    private boolean lakeAtEdge(int lk) {
+        for (int x = 0; x < W; x++) if (lakeOf(x) == lk || lakeOf((H - 1) * W + x) == lk) return true;
+        for (int y = 0; y < H; y++) if (lakeOf(y * W) == lk || lakeOf(y * W + W - 1) == lk) return true;
+        return false;
+    }
+
+    private void spawnCritter(int kind) {
+        int n = -1;
+        if (kind == K_MUMMY && pyramids != null && pyramids.length > 0) {
+            int py = pyramids[crand(pyramids.length)];
+            for (int m : around(py, 3)) if (n < 0 && dist(m, py) >= 2 && critterOk(kind, m)) n = m;
+        }
+        if (kind == K_UFO) n = (H / 4 + crand(H / 2)) * W + ((critterRng & 1) == 0 ? 2 : W - 3);
+        for (int tries = 0; n < 0 && tries < 400; tries++) {
+            int m = crand(N);
+            if (!critterOk(kind, m)) continue;
+            if (kind == K_NESSIE) {
+                int lk = lakeOf(m);
+                if (lk < 0 || lakeSize(lk) < 25 || lakeSize(lk) > N / 6 || lakeAtEdge(lk)) continue;
+            }
+            n = m;
+        }
+        if (n < 0) return;
+        Critter k = new Critter();
+        k.id = nextId++;
+        k.kind = kind;
+        k.node = n;
+        k.life = kind == K_NESSIE ? 25f : kind == K_UFO ? 9999f : 40f;
+        k.stepTime = kind == K_NESSIE ? 2.4f : kind == K_YETI ? 1.8f : kind == K_UFO ? 0.35f : 2.6f;
+        k.timer = 1.5f;
+        critters.add(k);
+        if (kind == K_NESSIE) ev(E_SPLASH, n);
     }
 
     private void animalsTick(float dt) {
@@ -4671,7 +4966,7 @@ public class World implements Serializable {
         if (in.length == 0) return null;
         if (isMine(b.type)) {
             for (int f : in) if (b.stock[f] > 0) return null;
-            return "Nahrung (Fisch, Fleisch oder Brot)";
+            return "Nahrung (Fisch, Fleisch, Brot oder Eier)";
         }
         StringBuilder sb = new StringBuilder();
         for (int x : in)
@@ -4946,6 +5241,16 @@ public class World implements Serializable {
                     s.carryType = WARE_LOG;
                     falls.add(new float[]{t, time, treeKindOf(t)});
                     ev(E_TREEFALL, t);
+                    // ganz selten: eine Schatztruhe unter dem Baum
+                    chopCount++;
+                    if ((chopCount * 2654435761L + t * 40503L + steps) % 120 == 7) {
+                        Building h = nearestStore(b.player, t);
+                        if (h != null) {
+                            h.stock[WARE_GOLD] += 10;
+                            msg("Glück gehabt! Ein Holzfäller hat unter einem Baum eine Schatztruhe gefunden: 10 Gold.", t, b.player);
+                            ev(E_DONE, t);
+                        }
+                    }
                 }
                 break;
             case J_MASON:

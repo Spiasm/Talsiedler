@@ -109,3 +109,10 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Sterne je nach Zeit (Richtzeit für 3 Sterne), neue Aufträge: "durchhalten" und "Soldaten mit Rang …"
 - Neue Stufe "Albtraum"; "Schwer" und "Albtraum" planen öfter, sorgen zuerst für Essen, bauen Lager, Kapellen, Gold, Münzen, Waffen und Katapulte, greifen ab 7–10 Minuten an und oft
 - Missionsgegner können mit Vorsprung starten
+
+## Update 24 – Überraschungen, Hühnerfarm und Sagenland
+- Nessie in Seen, Yeti im Winter in den Bergen, Mumien (bei Pyramiden) und Ufo in der Sahara – antippen gibt ein Geschenk
+- Sammelbuch im Menü zählt die Sichtungen
+- Holzfäller finden ganz selten eine Schatztruhe (10 Gold), Träger machen ab und zu ein Nickerchen, Feuerwerk beim Sieg
+- Neue Hühnerfarm: Getreide + Wasser → Eier (Nahrung für Bergleute); ihre Hühner laufen über die Wege
+- Neue Karte "Sagenland": Hügelwiesen, finsterer Wald, Gebirge mit Pässen, Aschefeld mit Vulkan; Kapitel 5 mit 3 Missionen

@@ -179,6 +179,16 @@ public class MainActivity extends Activity implements Hud.Host, BtLink.Listener 
     }
 
     @Override
+    public int sightings(int kind) {
+        return prefs.getInt("seen" + kind, 0);
+    }
+
+    @Override
+    public void addSighting(int kind) {
+        prefs.edit().putInt("seen" + kind, sightings(kind) + 1).apply();
+    }
+
+    @Override
     public int missionStars(int i) {
         return prefs.getInt("mstars" + i, missionDone(i) ? 1 : 0);
     }

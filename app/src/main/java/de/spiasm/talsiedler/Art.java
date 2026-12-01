@@ -47,7 +47,7 @@ final class Art {
                 {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f}, {-29, -28, 29, 10.5f},
                 {-31, -57.5f, 31, 10}, {-31, -36.5f, 32, 10}, {-33, -41.5f, 37, 10}, {-19, -47, 19, 9},
                 {-31, -37, 33, 10}, {-38, -50, 40, 11}, {-36, -52, 40, 12}, {-36, -40, 38, 11},
-                {-32, -46, 32, 10}, {-34, -46, 36, 10}, {-35, -52, 37, 11}, {-37, -38, 38, 11}, {-31, -46, 33, 10}, {-37, -34, 38, 11}, {-22, -54, 24, 9}};
+                {-32, -46, 32, 10}, {-34, -46, 36, 10}, {-35, -52, 37, 11}, {-37, -38, 38, 11}, {-31, -46, 33, 10}, {-37, -34, 38, 11}, {-22, -54, 24, 9}, {-33, -34, 35, 10}};
         for (int i = 0; i < World.NB; i++) BOX[i] = bx[i];
         BANNERS[World.B_HQ] = new float[]{-21f, -42.5f, 28.6f, -47f, 1.5f, -34.5f};
         BANNERS[World.B_GUARD] = new float[]{5.5f, -26.5f};
@@ -1124,6 +1124,7 @@ final class Art {
             case World.B_MINT: mint(); break;
             case World.B_MARKET: market(); break;
             case World.B_CHAPEL: chapel(); break;
+            case World.B_HENS: hens(); break;
         }
     }
 
@@ -2085,6 +2086,35 @@ final class Art {
     }
 
     /** Kapelle: weiß gekalkt mit Glockenturm und Kreuz */
+    /** Hühnerfarm: rotes Holzhaus mit Hühnerleiter, Auslauf mit Zaun und Hühnern */
+    private void hens() {
+        ground(0, 1, 30, 7, 0xFF8E7A52);
+        // Auslauf
+        oval(-28, -1, -2, 8.5f, 0xFF9A8456);
+        fence(-29, -1.5f, -3, -1.5f, 6);
+        fence(-29, 8.5f, -3, 8.5f, 6);
+        // Hühnerhaus
+        house(12, -1, 20, 12, 9, 11, PLANK, 0xFFB4442E, PLANK, BOARDS, 0xFF6E4A30);
+        door(16, -1, 3, 6, false, 0xFF5A3A22);
+        window(9, -6.5f, 2.4f, 2, 0, false);
+        // Hühnerleiter mit Klappe
+        rect(2.2f, -5, 4.6f, -2.6f, 0xFF2A1E16);
+        for (int k = 0; k < 5; k++) ln(4.6f - k * 1.6f, -2.4f + k * 0.55f, 3.6f - k * 1.6f, -2.4f + k * 0.55f, 0.35f, 0xFF7A5232);
+        ln(4.6f, -2.4f, -3.2f, 0.4f, 0.5f, 0xFF8D6440);
+        // Körnertrog und Nester mit Eiern
+        trough(-16, 6.5f, 6, 0xFFD8B850);
+        for (int k = 0; k < 3; k++) {
+            float ex = 24 + k * 2.2f;
+            oval(ex - 1.2f, 4.6f, ex + 1.2f, 6.2f, 0xFFC8A060);
+            oval(ex - 0.55f, 4.2f, ex + 0.55f, 5.5f, 0xFFF8F2E4);
+        }
+        chicken(-20, 3, false);
+        chicken(-12, 4.5f, true);
+        chicken(-24, 6.5f, false);
+        chicken(-7, 2.4f, true);
+        chicken(-15, 1.2f, false);
+    }
+
     private void chapel() {
         ground(1, 1.5f, 22, 7, 0xFF8FA05A);
         house(3, 0, 16, 13, 9, 9, PLASTER, 0xFFF4F0E8, PLASTER, TILE, 0xFF9A4632);

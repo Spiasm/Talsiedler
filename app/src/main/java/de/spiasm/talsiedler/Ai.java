@@ -40,7 +40,7 @@ final class Ai implements Serializable {
     private static final int[][] PLAN_HARD = {
             {World.B_WOOD, 2}, {World.B_QUARRY, 1}, {World.B_SAW, 1}, {World.B_ARMORY, 1}, {World.B_FOREST, 1}, {World.B_FISH, 1},
             {World.B_HUNT, 1}, {World.B_WOOD, 3}, {World.B_STORE, 1}, {World.B_WELL, 1}, {World.B_FARM, 2}, {World.B_FISH, 2},
-            {World.B_MILL, 1}, {World.B_BAKERY, 1}, {World.B_PIGS, 1}, {World.B_BUTCHER, 1}, {World.B_SAW, 2}, {World.B_COAL, 1},
+            {World.B_MILL, 1}, {World.B_BAKERY, 1}, {World.B_PIGS, 1}, {World.B_BUTCHER, 1}, {World.B_HENS, 1}, {World.B_SAW, 2}, {World.B_COAL, 1},
             {World.B_IRON, 1}, {World.B_SMELTER, 1}, {World.B_CHAPEL, 1}, {World.B_TOOLS, 1}, {World.B_FOREST, 2}, {World.B_FARM, 4},
             {World.B_WELL, 2}, {World.B_HUNT, 2}, {World.B_QUARRY, 2}, {World.B_COAL, 2}, {World.B_GOLD, 1}, {World.B_MINT, 1},
             {World.B_BAKERY, 2}, {World.B_MILL, 2}, {World.B_IRON, 2}, {World.B_ARMORY, 2}, {World.B_SMELTER, 2}, {World.B_STORE, 2},
@@ -146,6 +146,11 @@ final class Ai implements Serializable {
         int maxSites = lv == 1 ? 2 : lv == 2 ? 3 : lv == 3 ? 4 : 5;
         if (sites >= maxSites) return;
         // hungrige Minen: mehr Essen
+        // Holz knapp (z. B. auf Asche oder in der Wüste): mehr Holzfäller und Förster
+        if (lv >= 3 && boards < 6 && w.time > 300) {
+            if (cnt[World.B_FOREST] < 5 && cnt[World.B_FOREST] <= cnt[World.B_WOOD] && place(w, World.B_FOREST)) return;
+            if (cnt[World.B_WOOD] < 7 && place(w, World.B_WOOD)) return;
+        }
         boolean hungry = false;
         for (World.Building b : w.buildings.values())
             if (b.player == pl && b.done && World.isMine(b.type) && b.status != null && b.status.startsWith("Wartet auf Nahrung")) hungry = true;

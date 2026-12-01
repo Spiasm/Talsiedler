@@ -116,3 +116,6 @@ Ein Aufbauspiel für Android-Tablets im Stil der alten Siedler-Klassiker – mit
 - Holzfäller finden ganz selten eine Schatztruhe (10 Gold), Träger machen ab und zu ein Nickerchen, Feuerwerk beim Sieg
 - Neue Hühnerfarm: Getreide + Wasser → Eier (Nahrung für Bergleute); ihre Hühner laufen über die Wege
 - Neue Karte "Sagenland": Hügelwiesen, finsterer Wald, Gebirge mit Pässen, Aschefeld mit Vulkan; Kapitel 5 mit 3 Missionen
+
+## Update 25 – Fehlerbehebung
+- Absturz behoben, sobald die Hühnerbäuerin aus der fertigen Hühnerfarm läuft

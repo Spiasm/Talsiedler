@@ -2054,7 +2054,7 @@ public class Renderer {
 
     private static final int[] SHIRT = {0xFFD84315, 0xFFF9A825, 0xFF6D4C41, 0xFF2E7D32, 0xFF757575, 0xFFAD7A3D, 0xFF1E5BC6,
             0xFF3C7AA8, 0xFF4E6B2E, 0xFF5C8DB5, 0xFFC9A227, 0xFFE0E0E0, 0xFFF0F0F0, 0xFFC27BA0, 0xFF9E2B2B, 0xFF4E4E4E, 0xFF795548,
-            0xFF37474F, 0xFF00897B, 0xFF8E6A3A, 0xFF5D4037, 0xFF6D4C41, 0xFFB8862E, 0xFF8E3B2A, 0xFF7A8A3A, 0xFFC9A227, 0xFF1565C0};
+            0xFF37474F, 0xFF00897B, 0xFF8E6A3A, 0xFF5D4037, 0xFF6D4C41, 0xFFB8862E, 0xFF8E3B2A, 0xFF7A8A3A, 0xFFC9A227, 0xFF1565C0, 0xFFE57373};
     private static final float[][] BUILD_SPOTS = {{-13, 1}, {13, 0}, {-2, 7}, {9, 5}};
 
     private static float frac(float v) {
@@ -2408,7 +2408,7 @@ public class Renderer {
             }
         }
         float legs = walk ? (float) Math.sin((s.prog + s.id * 0.37f) * Math.PI * 2) : 0;
-        int shirt = SHIRT[s.job];
+        int shirt = SHIRT[Math.max(0, s.job) % SHIRT.length];
         if (s.helper) shirt = 0xFFEF6C00;
         if (s.job == World.J_SOLDIER) shirt = World.P_COLORS[s.player];
         else if (s.player == 1 && s.job == World.J_CARRIER) shirt = 0xFF8E24AA;
